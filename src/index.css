@@ -283,3 +283,18 @@ select { width: 100%; padding: 10px; border-radius: 10px; border: 1.5px solid #c
 .names-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: #666; }
 .names-grid input { font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #ccc; width: 100%; }
 .names-editor .hint { margin: 8px 0 12px; }
+
+/* Game name on the felt + save button; saved games on the start screen */
+.felt-head { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 4px 8px 0; color: rgba(255,255,255,.85); font-size: 13px; z-index: 21; position: relative; }
+.felt:not(.felt-grid) > .felt-head { position: absolute; top: 6px; left: calc(6px + var(--sal)); flex-direction: column; align-items: flex-start; gap: 4px; padding: 0; }
+.felt-game { font-weight: 700; letter-spacing: .06em; text-transform: uppercase; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+.save-btn { background: rgba(0,0,0,.3); color: #fff; border: 1.5px solid #b8743a; border-radius: 12px; font-size: 12px; padding: 3px 10px; white-space: nowrap; cursor: pointer; }
+.saved-list { margin: 0 0 16px; }
+.saved-list h2 { font-size: 15px; margin: 0 0 8px; color: #444; }
+.saved-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.saved-resume { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; background: #fff; border: 1.5px solid var(--accent); border-radius: 14px; padding: 10px 14px; }
+.saved-del { background: #fff; border: 1.5px solid #ddd; border-radius: 14px; padding: 0 14px; color: #666; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .felt-head { padding-top: 2px; font-size: 11px; }
+  .save-btn { font-size: 11px; padding: 1px 8px; }
+}

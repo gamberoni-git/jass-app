@@ -1,4 +1,5 @@
 import { liveNames } from '../../ui/playerNames';
+import { useGameState } from '../../ui/session';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Card, DeckStyle } from '../../core/cards';
 import { cardName } from '../../core/cards';
@@ -17,7 +18,7 @@ import { aiDiffCard, aiPredict } from './ai';
 const NAMES = liveNames(['Du', 'Rechts', 'Gegenüber', 'Links']);
 
 export function DiffTable({ config, style, onExit }: { config: DiffConfig; style: DeckStyle; onExit: () => void }) {
-  const [g, setG] = useState<DiffGame>(() => newDifferenzler(config));
+  const [g, setG] = useGameState<DiffGame>(config, style, () => newDifferenzler(config));
   const [pause, setPause] = useState<CompletedTrick | null>(null);
   const [showLast, setShowLast] = useState(false);
   const [showBoard, setShowBoard] = useState(false);

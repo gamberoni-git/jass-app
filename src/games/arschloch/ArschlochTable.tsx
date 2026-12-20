@@ -1,4 +1,5 @@
 import { named } from '../../ui/playerNames';
+import { useGameState, useIsResumed } from '../../ui/session';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Card, DeckStyle } from '../../core/cards';
 import { sameCard } from '../../core/cards';
@@ -29,12 +30,12 @@ function positionsFor(p: number): string[] {
 const SHORT: Record<string, string> = { 'Oben Mitte rechts': 'Mitte re.', 'Oben Mitte links': 'Mitte li.' };
 
 export function ArschlochTable({ config, style, onExit }: { config: ArConfig; style: DeckStyle; onExit: () => void }) {
-  const [g, setG] = useState<ArGame>(() => newAr(config));
+  const [g, setG] = useGameState<ArGame>(config, style, () => newAr(config));
   const [bubbles, setBubbles] = useState<Record<number, string>>({});
   const [sel, setSel] = useState<Card[]>([]);
   const [showBoard, setShowBoard] = useState(false);
   const timers = useRef<number[]>([]);
-  const seenEv = useRef(0);
+  const seenEv = useRef(useIsResumed() ? g.evId : 0);
   const n = config.players;
   const NAMES = arNames(n);
   const level = (seat: number) => (config.aiLevel[seat - 1] ?? 2) as AiLevel;

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useGameState } from '../../ui/session';
 import type { Card, DeckStyle } from '../../core/cards';
 import type { Mode, Play } from '../schieber/rules';
 import { legalCards, teamOf } from '../schieber/rules';
@@ -17,7 +18,7 @@ import { aiCoiffeurDecision } from './ai';
 import { columnLabel } from './labels';
 
 export function CoiffeurTable({ config, style, onExit }: { config: CoiffeurConfig; style: DeckStyle; onExit: () => void }) {
-  const [g, setG] = useState<CoiffeurGame>(() => newCoiffeur(config));
+  const [g, setG] = useGameState<CoiffeurGame>(config, style, () => newCoiffeur(config));
   const [pause, setPause] = useState<CompletedTrick | null>(null);
   const [bubbles, setBubbles] = useState<Record<number, string>>({});
   const [showLast, setShowLast] = useState(false);

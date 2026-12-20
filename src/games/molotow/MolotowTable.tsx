@@ -1,4 +1,5 @@
 import { named } from '../../ui/playerNames';
+import { useGameState } from '../../ui/session';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Card, DeckStyle } from '../../core/cards';
 import { SUIT_NAMES } from '../../core/cards';
@@ -29,7 +30,7 @@ function positionsFor(p: number): string[] {
 }
 
 export function MolotowTable({ config, style, onExit }: { config: MolotowConfig; style: DeckStyle; onExit: () => void }) {
-  const [g, setG] = useState<MolotowGame>(() => newMolotow(config));
+  const [g, setG] = useGameState<MolotowGame>(config, style, () => newMolotow(config));
   const [pause, setPause] = useState<CompletedTrick | null>(null);
   const [bubbles, setBubbles] = useState<Record<number, string>>({});
   const [showLast, setShowLast] = useState(false);

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StartScreen } from './ui/StartScreen';
 import { FrenchCardSprite } from './ui/CardView';
 import { CardGallery } from './ui/CardGallery';
@@ -41,6 +41,7 @@ import { normalizeHose } from './games/hoseabe/state';
 import { ChratzeSetup, type ChSetupValue } from './games/chratze/ChratzeSetup';
 import { ChratzeTable } from './games/chratze/ChratzeTable';
 import { normalizeCh } from './games/chratze/state';
+import { GameSession, listSaved, deleteSaved, type SavedGame } from './ui/session';
 
 function loadCh(): ChSetupValue {
   try {
@@ -219,10 +220,43 @@ export default function App() {
     try { localStorage.setItem('jass.schieber.setup', JSON.stringify(v)); } catch { /* ignore */ }
   };
 
+  // Saved games: resuming restores the game's settings, then starts the table from the saved state.
+  const [saved, setSaved] = useState<SavedGame[]>(listSaved);
+  const [resume, setResume] = useState<SavedGame | null>(null);
+  const restore: Record<string, (style: SavedGame['style'], config: never) => void> = {
+    schieber: (style, config) => update({ style, config }),
+    coiffeur: (style, config) => updateC({ style, config }),
+    differenzler: (style, config) => updateD({ style, config }),
+    bieter: (style, config) => updateB({ style, config }),
+    'sidi-barani': (style, config) => updateS({ style, config }),
+    pandur: (style, config) => updateP({ style, config }),
+    handjass: (style, config) => updateH({ style, config }),
+    molotov: (style, config) => updateM({ style, config }),
+    schellenjass: (style, config) => updateSc({ style, config }),
+    'tschu-sepp': (style, config) => updateTs({ style, config }),
+    arschloechle: (style, config) => updateAr({ style, config }),
+    'hose-abe': (style, config) => updateHo({ style, config }),
+    chratze: (style, config) => updateCh({ style, config }),
+  };
+  const resumeGame = (s: SavedGame) => {
+    restore[s.game]?.(s.style, s.config as never);
+    setResume(s);
+    setScreen({ name: 'play', game: s.game });
+  };
+  useEffect(() => {
+    if (screen.name !== 'play') setResume(null);
+    if (screen.name === 'start') setSaved(listSaved());
+  }, [screen]);
+  const goStart = () => { setResume(null); setSaved(listSaved()); setScreen({ name: 'start' }); };
+
   return (
     <>
       <FrenchCardSprite />
-      {render()}
+      {screen.name === 'play' ? (
+        <GameSession key={`${screen.game}-${resume?.savedAt ?? 'new'}`} game={screen.game} initial={resume?.game === screen.game ? resume.state : undefined} onSaved={goStart}>
+          {render()}
+        </GameSession>
+      ) : render()}
     </>
   );
 
@@ -306,6 +340,6 @@ export default function App() {
   if (screen.name === 'play') {
     return <SchieberTable config={setup.config} style={setup.style} onExit={() => setScreen({ name: 'setup', game: screen.game })} />;
   }
-  return <StartScreen onSelect={(id) => setScreen({ name: 'setup', game: id })} onCards={() => setScreen({ name: 'cards' })} />;
+  return <StartScreen onSelect={(id) => { setResume(null); setScreen({ name: 'setup', game: id }); }} onCards={() => setScreen({ name: 'cards' })} saved={saved} onResume={resumeGame} onDelete={(id) => { deleteSaved(id); setSaved(listSaved()); }} />;
   }
 }

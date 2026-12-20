@@ -4,6 +4,7 @@ import { sameCard } from '../core/cards';
 import type { Play } from '../games/schieber/rules';
 import { CardView } from './CardView';
 import { ownName, usePlayerNames } from './playerNames';
+import { FeltHead } from './session';
 
 export const POS = ['bottom', 'right', 'top', 'left'];
 
@@ -69,6 +70,7 @@ export function TableBody(p: Props) {
     <>
       {p.layout === 'center' ? (
         <div className="felt">
+          <FeltHead />
           {pos.map((_, s) => s).filter((s) => s > 0).map((s) => (
             <div key={s} className={`opp opp-${pos[s]} ${p.activeSeat === s ? 'active' : ''}`}>
               <div className="opp-cards">
@@ -87,6 +89,7 @@ export function TableBody(p: Props) {
         </div>
       ) : (
         <div className="felt felt-grid">
+          <FeltHead />
           <div className="seat-grid">
             <div className="seat-row top" style={{ '--cnt': top.length } as CSSProperties}>{top.map((s) => cell(s, 'top'))}</div>
             <div className="seat-row bottom" style={{ '--cnt': bottom.length } as CSSProperties}>{bottom.map((s) => cell(s, 'bottom'))}</div>

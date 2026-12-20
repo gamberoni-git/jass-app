@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useGameState } from '../../ui/session';
 import type { Card, DeckStyle } from '../../core/cards';
 import { TableBody } from '../../ui/TableBody';
 import { SuitIcon } from '../../ui/SuitIcon';
@@ -20,7 +21,7 @@ export function ModeBadge({ mode, style }: { mode: Mode; style: DeckStyle }) {
 }
 
 export function SchieberTable({ config, style, onExit }: { config: SchieberConfig; style: DeckStyle; onExit: () => void }) {
-  const [g, setG] = useState<SchieberGame>(() => newGame(config));
+  const [g, setG] = useGameState<SchieberGame>(config, style, () => newGame(config));
   const [pause, setPause] = useState<CompletedTrick | null>(null);
   const [bubbles, setBubbles] = useState<Record<number, string>>({});
   const [showLast, setShowLast] = useState(false);

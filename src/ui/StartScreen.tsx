@@ -1,7 +1,8 @@
 import { GAMES } from '../core/games';
 import { SuitIcon } from './SuitIcon';
+import { gameName, savedLabel, type SavedGame } from './session';
 
-export function StartScreen({ onSelect, onCards }: { onSelect: (id: string) => void; onCards: () => void }) {
+export function StartScreen({ onSelect, onCards, saved = [], onResume, onDelete }: { onSelect: (id: string) => void; onCards: () => void; saved?: SavedGame[]; onResume?: (s: SavedGame) => void; onDelete?: (id: string) => void }) {
   return (
     <div className="start">
       <header className="start-header">
@@ -14,6 +15,20 @@ export function StartScreen({ onSelect, onCards }: { onSelect: (id: string) => v
         </div>
         <p>Wähle eine Jassart</p>
       </header>
+      {saved.length > 0 && (
+        <section className="saved-list">
+          <h2>Gespeicherte Spiele</h2>
+          {saved.map((s) => (
+            <div key={s.game} className="saved-row">
+              <button className="saved-resume" onClick={() => onResume?.(s)}>
+                <span className="game-name">{gameName(s.game)} fortsetzen</span>
+                <span className="game-short">gespeichert {savedLabel(s.savedAt)}</span>
+              </button>
+              <button className="saved-del" onClick={() => onDelete?.(s.game)} aria-label={`${gameName(s.game)}: Spielstand löschen`} title="Spielstand löschen">✕</button>
+            </div>
+          ))}
+        </section>
+      )}
       <div className="game-grid">
         {GAMES.map((g) => (
           <button key={g.id} className={`game-tile ${g.available ? '' : 'soon'}`} onClick={() => g.available && onSelect(g.id)} disabled={!g.available}>

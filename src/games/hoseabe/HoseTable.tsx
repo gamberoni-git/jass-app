@@ -1,4 +1,5 @@
 import { named } from '../../ui/playerNames';
+import { useGameState, useIsResumed } from '../../ui/session';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Card, DeckStyle } from '../../core/cards';
 import { sameCard } from '../../core/cards';
@@ -44,13 +45,13 @@ function simulateRest(g0: HoseGame, level: (s: number) => AiLevel): HoseGame {
 }
 
 export function HoseTable({ config, style, onExit }: { config: HoseConfig; style: DeckStyle; onExit: () => void }) {
-  const [g, setG] = useState<HoseGame>(() => newHose(config));
+  const [g, setG] = useGameState<HoseGame>(config, style, () => newHose(config));
   const [bubbles, setBubbles] = useState<Record<number, string>>({});
   const [handSel, setHandSel] = useState<Card | null>(null);
   const [midSel, setMidSel] = useState<Card | null>(null);
   const [watching, setWatching] = useState(false);
   const timers = useRef<number[]>([]);
-  const seenEv = useRef(0);
+  const seenEv = useRef(useIsResumed() ? g.evId : 0);
   const n = config.players;
   const NAMES = hoseNames(n);
   const level = (seat: number) => (config.aiLevel[seat - 1] ?? 2) as AiLevel;
