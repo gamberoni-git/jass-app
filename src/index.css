@@ -298,3 +298,22 @@ select { width: 100%; padding: 10px; border-radius: 10px; border: 1.5px solid #c
   .felt-head { padding-top: 2px; font-size: 11px; }
   .save-btn { font-size: 11px; padding: 1px 8px; }
 }
+
+/* ---------- Online ---------- */
+.online-tile { display: flex; flex-direction: column; gap: 4px; width: 100%; margin: 0 0 16px; padding: 14px 16px; border-radius: 14px; border: 2px solid var(--accent); background: #fff; color: var(--ink); text-align: left; cursor: pointer; }
+.online-tile .game-name { font-weight: 700; font-size: 18px; }
+.online-tile .game-short { color: #666; font-size: 14px; }
+.online .text-input { width: 100%; box-sizing: border-box; font-size: 17px; padding: 10px 12px; border: 1.5px solid #bbb; border-radius: 10px; background: #fff; color: var(--ink); }
+.online .text-input.code { text-transform: uppercase; letter-spacing: .15em; font-family: ui-monospace, monospace; }
+.online .error { color: #b00020; }
+.room-code { font-family: ui-monospace, monospace; font-size: 40px; letter-spacing: .2em; text-align: center; margin: 6px 0; font-weight: 700; }
+.members { list-style: none; padding: 0; margin: 0; }
+.members li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #e3e3e3; flex-wrap: wrap; }
+.members .pos { width: 80px; color: #777; font-size: 13px; }
+.members .nm { flex: 1; font-weight: 600; }
+.members select { width: auto; margin: 0; font-size: 15px; padding: 4px; color: var(--ink); background: #fff; }
+.members .dot { width: 10px; height: 10px; border-radius: 50%; background: #bbb; }
+.members .dot.on { background: #2e9e4f; }
+.members .dot.bot { background: transparent; border: 2px dashed #999; box-sizing: border-box; }
+.online-banner { text-align: center; font-size: 13px; padding: 2px 8px; color: #dfeee3; background: rgba(0,0,0,.25); }
+.primary.danger { background: #b00020; }

@@ -42,6 +42,13 @@ import { ChratzeSetup, type ChSetupValue } from './games/chratze/ChratzeSetup';
 import { ChratzeTable } from './games/chratze/ChratzeTable';
 import { normalizeCh } from './games/chratze/state';
 import { GameSession, listSaved, deleteSaved, type SavedGame } from './ui/session';
+import { Online } from './online/Online';
+import { loadSlot, normalizeCode } from './online/room';
+
+function initialJoin(): string | null {
+  const c = new URLSearchParams(location.search).get('join');
+  return c ? normalizeCode(c) : null;
+}
 
 function loadCh(): ChSetupValue {
   try {
@@ -139,7 +146,7 @@ function loadCoiffeur(): CoiffeurSetupValue {
   return { style: 'de', config: normalizeCoiffeur({}) };
 }
 
-type Screen = { name: 'start' } | { name: 'cards' } | { name: 'setup'; game: string } | { name: 'play'; game: string };
+type Screen = { name: 'start' } | { name: 'cards' } | { name: 'online' } | { name: 'setup'; game: string } | { name: 'play'; game: string };
 
 function loadSetup(): SetupValue {
   try {
@@ -153,7 +160,8 @@ function loadSetup(): SetupValue {
 }
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>(() => (location.hash === '#karten' ? { name: 'cards' } : { name: 'start' }));
+  const [screen, setScreen] = useState<Screen>(() => (initialJoin() ? { name: 'online' } : location.hash === '#karten' ? { name: 'cards' } : { name: 'start' }));
+  const [joinCode, setJoinCode] = useState<string | null>(initialJoin);
   const [setup, setSetup] = useState<SetupValue>(loadSetup);
   const [cSetup, setCSetup] = useState<CoiffeurSetupValue>(loadCoiffeur);
   const updateC = (v: CoiffeurSetupValue) => {
@@ -261,6 +269,13 @@ export default function App() {
   );
 
   function render() {
+  if (screen.name === 'online') {
+    const leave = () => {
+      if (joinCode) { history.replaceState(null, '', location.pathname); setJoinCode(null); }
+      setScreen({ name: 'start' });
+    };
+    return <Online joinCode={joinCode} onExit={leave} onRules={(game) => { leave(); setScreen({ name: 'setup', game }); }} />;
+  }
   if (screen.name === 'cards') return <CardGallery onBack={() => { history.replaceState(null, '', ' '); setScreen({ name: 'start' }); }} />;
   if (screen.name === 'setup' && screen.game === 'chratze') {
     return <ChratzeSetup value={chSetup} onChange={updateCh} onBack={() => setScreen({ name: 'start' })} onStart={() => setScreen({ name: 'play', game: 'chratze' })} />;
@@ -340,6 +355,6 @@ export default function App() {
   if (screen.name === 'play') {
     return <SchieberTable config={setup.config} style={setup.style} onExit={() => setScreen({ name: 'setup', game: screen.game })} />;
   }
-  return <StartScreen onSelect={(id) => { setResume(null); setScreen({ name: 'setup', game: id }); }} onCards={() => setScreen({ name: 'cards' })} saved={saved} onResume={resumeGame} onDelete={(id) => { deleteSaved(id); setSaved(listSaved()); }} />;
+  return <StartScreen onSelect={(id) => { setResume(null); setScreen({ name: 'setup', game: id }); }} onCards={() => setScreen({ name: 'cards' })} onOnline={() => setScreen({ name: 'online' })} onlineResume={!!loadSlot()} saved={saved} onResume={resumeGame} onDelete={(id) => { deleteSaved(id); setSaved(listSaved()); }} />;
   }
 }

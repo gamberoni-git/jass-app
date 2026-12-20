@@ -2,7 +2,7 @@ import { GAMES } from '../core/games';
 import { SuitIcon } from './SuitIcon';
 import { gameName, savedLabel, type SavedGame } from './session';
 
-export function StartScreen({ onSelect, onCards, saved = [], onResume, onDelete }: { onSelect: (id: string) => void; onCards: () => void; saved?: SavedGame[]; onResume?: (s: SavedGame) => void; onDelete?: (id: string) => void }) {
+export function StartScreen({ onSelect, onCards, onOnline, onlineResume, saved = [], onResume, onDelete }: { onSelect: (id: string) => void; onCards: () => void; onOnline: () => void; onlineResume: boolean; saved?: SavedGame[]; onResume?: (s: SavedGame) => void; onDelete?: (id: string) => void }) {
   return (
     <div className="start">
       <header className="start-header">
@@ -15,6 +15,10 @@ export function StartScreen({ onSelect, onCards, saved = [], onResume, onDelete 
         </div>
         <p>Wähle eine Jassart</p>
       </header>
+      <button className="online-tile" onClick={onOnline}>
+        <span className="game-name">{onlineResume ? 'Online-Partie fortsetzen' : 'Online mit Freunden spielen'}</span>
+        <span className="game-short">Tisch erstellen, Link teilen, freie Plätze spielt der Computer.</span>
+      </button>
       {saved.length > 0 && (
         <section className="saved-list">
           <h2>Gespeicherte Spiele</h2>

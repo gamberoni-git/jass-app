@@ -25,3 +25,5 @@ dist-ssr
 
 # Entwicklungs-Screenshots
 screens/
+.env*.local
+*-debug.log
