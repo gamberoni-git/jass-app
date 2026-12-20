@@ -2,7 +2,7 @@
 // mode is opened (dynamic import), so the offline app stays small and needs no network.
 import type { FirebaseApp, FirebaseOptions } from 'firebase/app';
 import type { Database } from 'firebase/database';
-import { FIREBASE_PROJECT, FIREBASE_WEB_CONFIG } from './config';
+import { FIREBASE_WEB_CONFIG } from './config';
 
 export interface Fb {
   app: FirebaseApp;
@@ -16,10 +16,7 @@ let pending: Promise<Fb> | null = null;
 async function loadConfig(): Promise<FirebaseOptions> {
   const env = import.meta.env.VITE_FIREBASE_CONFIG as string | undefined;
   if (env) return JSON.parse(env);
-  if (FIREBASE_WEB_CONFIG.apiKey) return FIREBASE_WEB_CONFIG;
-  const res = await fetch(`https://${FIREBASE_PROJECT}.web.app/__/firebase/init.json`, { cache: 'no-store' });
-  if (!res.ok) throw new Error('config');
-  return { ...FIREBASE_WEB_CONFIG, ...((await res.json()) as FirebaseOptions), databaseURL: FIREBASE_WEB_CONFIG.databaseURL };
+  return FIREBASE_WEB_CONFIG;
 }
 
 export function connect(): Promise<Fb> {

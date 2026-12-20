@@ -28,7 +28,7 @@ Es braucht nur die erweiterten Regeln:
 2. Gesamten Inhalt von `database.rules.json` aus diesem Repo einfügen (enthält die Thousand-Regeln
    unverändert plus den neuen Abschnitt `jass`) → *Veröffentlichen*.
 
-Die Web-Konfiguration (öffentlich, kein Geheimnis) steht in `src/online/config.ts`.
+Die Web-Konfiguration (öffentlich, kein Geheimnis, aus `thousand-78171.web.app/__/firebase/init.json`) steht in `src/online/config.ts`.
 
 ## Lokal testen (Emulator)
 Braucht Java 21 und firebase-tools 14.
