@@ -113,7 +113,7 @@ describe('options', () => {
       const r = g.results[0];
       expect(r.trickPoints[0] + r.trickPoints[1]).toBeGreaterThanOrEqual(157);
     }
-  });
+  }, 20000); // two full hands with the Monte-Carlo AI (level 3): ~3 s locally, slower on CI runners
   it('custom multiplier applied', () => {
     const rng = mulberry32(4);
     let g = chooseMode(newGame({ ...DEFAULT_CONFIG, weis: false, multipliers: { ...DEFAULT_CONFIG.multipliers, obenabe: 3 } }, rng), { kind: 'obenabe' });
