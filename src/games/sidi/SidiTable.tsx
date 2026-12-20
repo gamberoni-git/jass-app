@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useGameState } from '../../ui/session';
 import type { Card, DeckStyle } from '../../core/cards';
 import type { Mode, Play } from '../schieber/rules';
 import { legalCards, teamOf, weisLabel } from '../schieber/rules';
@@ -14,7 +15,7 @@ import { aiSidiBid, aiSidiCard, aiSidiKontern } from './ai';
 const factorLabel = (f: number) => (f === 4 ? ' · gekontert ×4' : f === 2 ? ' · gedoppelt ×2' : '');
 
 export function SidiTable({ config, style, onExit }: { config: SidiConfig; style: DeckStyle; onExit: () => void }) {
-  const [g, setG] = useState<SidiGame>(() => newSidi(config));
+  const [g, setG] = useGameState<SidiGame>(config, style, () => newSidi(config));
   const [pause, setPause] = useState<CompletedTrick | null>(null);
   const [bubbles, setBubbles] = useState<Record<number, string>>({});
   const [showLast, setShowLast] = useState(false);

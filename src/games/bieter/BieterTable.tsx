@@ -1,4 +1,5 @@
 import { liveNames } from '../../ui/playerNames';
+import { useGameState } from '../../ui/session';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Card, DeckStyle } from '../../core/cards';
 import { sameCard } from '../../core/cards';
@@ -20,7 +21,7 @@ const NAMES = liveNames(['Du', 'Rechts', 'Links']);
 const POSITIONS = ['bottom', 'right', 'left'];
 
 export function BieterTable({ config, style, onExit }: { config: BieterConfig; style: DeckStyle; onExit: () => void }) {
-  const [g, setG] = useState<BieterGame>(() => newBieter(config));
+  const [g, setG] = useGameState<BieterGame>(config, style, () => newBieter(config));
   const [pause, setPause] = useState<CompletedTrick | null>(null);
   const [bubbles, setBubbles] = useState<Record<number, string>>({});
   const [showLast, setShowLast] = useState(false);

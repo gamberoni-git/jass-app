@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import type { DeckStyle } from '../../core/cards';
+import { useResumedState, useSaveSnapshot } from '../../ui/session';
 import { TableBody } from '../../ui/TableBody';
 import { SuitIcon } from '../../ui/SuitIcon';
 import type { Mode, Play } from './rules';
@@ -20,7 +21,9 @@ export function ModeBadge({ mode, style }: { mode: Mode; style: DeckStyle }) {
 }
 
 export function SchieberTable({ config, style, onExit }: { config: SchieberConfig; style: DeckStyle; onExit: () => void }) {
-  const { g, pause, bubbles, act } = useSchieberEngine({ config, style, isBot: (s) => s !== 0, level: (s) => config.aiLevel[s - 1] });
+  const initial = useResumedState<SchieberGame>();
+  const { g, pause, bubbles, act } = useSchieberEngine({ config, style, isBot: (s) => s !== 0, level: (s) => config.aiLevel[s - 1], initial });
+  useSaveSnapshot(config, style, g);
   return (
     <SchieberView
       g={g} me={0} names={SEAT_NAMES} levelOf={(s) => (s === 0 ? null : config.aiLevel[s - 1])}

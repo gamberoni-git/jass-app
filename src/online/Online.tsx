@@ -9,6 +9,7 @@ import { redactFor, useRemoteSchieber, useSchieberEngine, type Bubble, type Schi
 import { SchieberView } from '../games/schieber/SchieberTable';
 import { LEVEL_NAMES } from '../games/schieber/labels';
 import { ownName, setCustomName } from '../ui/playerNames';
+import { GameSession } from '../ui/session';
 import {
   abortRoom, CODE_RE, createRoom, deleteRoom, joinRoom, kickMember, leaveRoom, loadHostState, loadSlot, myUid,
   normalizeCode, onActions, publish, rejoin, saveSlot, sendAction, setReady, startRoom, watchRoom, watchView,
@@ -351,6 +352,7 @@ function HostTable(props: Props & { code: string; uid: string; room: Room; meta:
   const rematch = () => { startRoom(code, { ...meta, gameNo: meta.gameNo + 1 }, newGame(meta.config as SchieberConfig)).catch(() => {}); };
 
   return (
+    <GameSession game="schieber">
     <SchieberView
       g={g} me={me} names={meta.names} levelOf={(s) => (meta.levels[s] ?? null) as AiLevel | null}
       style={style} pause={pause} bubbles={bubbles} act={dispatch} onExit={props.onExit}
@@ -361,6 +363,7 @@ function HostTable(props: Props & { code: string; uid: string; room: Room; meta:
         onAbort: () => { abortRoom(code, meta.names[me]).catch(() => {}); },
       }}
     />
+    </GameSession>
   );
 }
 
@@ -401,6 +404,7 @@ function GuestTable(props: Props & { code: string; uid: string; room: Room; meta
   const off = offlineNames(room, meta, uid);
   const waiting = g.phase === 'handEnd' && room.ready[uid] === g.handNo ? notReady(room, meta, g.handNo) : [];
   return (
+    <GameSession game="schieber">
     <SchieberView
       g={g} me={me} names={meta.names} levelOf={(s) => (meta.levels[s] ?? null) as AiLevel | null}
       style={style} pause={pause} bubbles={bubbles} act={dispatch} onExit={props.onExit}
@@ -411,5 +415,6 @@ function GuestTable(props: Props & { code: string; uid: string; room: Room; meta
         onAbort: () => { abortRoom(code, meta.names[me]).catch(() => {}); },
       }}
     />
+    </GameSession>
   );
 }

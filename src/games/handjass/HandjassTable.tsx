@@ -1,4 +1,5 @@
 import { named } from '../../ui/playerNames';
+import { useGameState } from '../../ui/session';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Card, DeckStyle } from '../../core/cards';
 import { cardName } from '../../core/cards';
@@ -31,7 +32,7 @@ function simulateRest(g0: HandjassGame): HandjassGame {
 }
 
 export function HandjassTable({ config, style, onExit }: { config: HandjassConfig; style: DeckStyle; onExit: () => void }) {
-  const [g, setG] = useState<HandjassGame>(() => newHandjass(config));
+  const [g, setG] = useGameState<HandjassGame>(config, style, () => newHandjass(config));
   const [pause, setPause] = useState<CompletedTrick | null>(null);
   const [bubbles, setBubbles] = useState<Record<number, string>>({});
   const [showLast, setShowLast] = useState(false);

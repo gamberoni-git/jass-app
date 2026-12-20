@@ -1,4 +1,5 @@
 import { named } from '../../ui/playerNames';
+import { useGameState } from '../../ui/session';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Card, DeckStyle } from '../../core/cards';
 import type { Play } from '../schieber/rules';
@@ -38,7 +39,7 @@ function simulateRest(g0: SchellenGame): SchellenGame {
 
 export function SchellenTable({ config: cfg0, style, onExit }: { config: SchellenConfig; style: DeckStyle; onExit: () => void }) {
   const config = useMemo(() => ({ ...cfg0, penalty: style === 'fr' ? 'R' as const : 'S' as const }), [cfg0, style]);
-  const [g, setG] = useState<SchellenGame>(() => newSchellen(config));
+  const [g, setG] = useGameState<SchellenGame>(cfg0, style, () => newSchellen(config));
   const [pause, setPause] = useState<CompletedTrick | null>(null);
   const [bubbles, setBubbles] = useState<Record<number, string>>({});
   const [showLast, setShowLast] = useState(false);

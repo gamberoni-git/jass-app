@@ -1,4 +1,5 @@
 import { named } from '../../ui/playerNames';
+import { useGameState, useIsResumed } from '../../ui/session';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Card, DeckStyle, Suit } from '../../core/cards';
 import { SUIT_NAMES, SUITS } from '../../core/cards';
@@ -36,14 +37,14 @@ function simulateRest(g0: TSGame, level: (s: number) => AiLevel): TSGame {
 }
 
 export function TschauSeppTable({ config, style, onExit }: { config: TSConfig; style: DeckStyle; onExit: () => void }) {
-  const [g, setG] = useState<TSGame>(() => newTS(config));
+  const [g, setG] = useGameState<TSGame>(config, style, () => newTS(config));
   const [bubbles, setBubbles] = useState<Record<number, string>>({});
   const [said, setSaid] = useState(false);
   const [swapTarget, setSwapTarget] = useState<number | null>(null);
   const [swapGive, setSwapGive] = useState<Card | null>(null);
   const [showBoard, setShowBoard] = useState(false);
   const timers = useRef<number[]>([]);
-  const seenEv = useRef(0);
+  const seenEv = useRef(useIsResumed() ? g.evId : 0);
   const P = config.players;
   const NAMES = tsNames(P);
   const level = (seat: number) => (config.aiLevel[seat - 1] ?? 2) as AiLevel;

@@ -1,4 +1,5 @@
 import { named } from '../../ui/playerNames';
+import { useGameState, useIsResumed } from '../../ui/session';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Card, DeckStyle } from '../../core/cards';
 import { sameCard } from '../../core/cards';
@@ -37,13 +38,13 @@ const SHORT: Record<string, string> = { 'Oben Mitte rechts': 'Mitte re.', 'Oben 
 const BID_TXT: Record<Bid, string> = { chratze: 'Chratze', mitgo: 'Mitgo', weg: 'Weg' };
 
 export function ChratzeTable({ config, style, onExit }: { config: ChConfig; style: DeckStyle; onExit: () => void }) {
-  const [g, setG] = useState<ChGame>(() => newCh(config));
+  const [g, setG] = useGameState<ChGame>(config, style, () => newCh(config));
   const [pause, setPause] = useState<ChPlay[] | null>(null);
   const [bubbles, setBubbles] = useState<Record<number, string>>({});
   const [sel, setSel] = useState<Card[]>([]);
   const [showBoard, setShowBoard] = useState(false);
   const timers = useRef<number[]>([]);
-  const seenEv = useRef(0);
+  const seenEv = useRef(useIsResumed() ? g.evId : 0);
   const n = config.players;
   const NAMES = chNames(n);
   const level = (seat: number) => (config.aiLevel[seat - 1] ?? 2) as AiLevel;

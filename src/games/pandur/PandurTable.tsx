@@ -1,4 +1,5 @@
 import { named } from '../../ui/playerNames';
+import { useGameState } from '../../ui/session';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Card, DeckStyle } from '../../core/cards';
 import type { Mode, Play } from '../schieber/rules';
@@ -32,7 +33,7 @@ function simulateRest(g0: PandurGame): PandurGame {
 }
 
 export function PandurTable({ config, style, onExit }: { config: PandurConfig; style: DeckStyle; onExit: () => void }) {
-  const [g, setG] = useState<PandurGame>(() => newPandur(config));
+  const [g, setG] = useGameState<PandurGame>(config, style, () => newPandur(config));
   const [pause, setPause] = useState<CompletedTrick | null>(null);
   const [bubbles, setBubbles] = useState<Record<number, string>>({});
   const [showLast, setShowLast] = useState(false);
