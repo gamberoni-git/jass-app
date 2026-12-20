@@ -14,6 +14,10 @@ Schieber · Coiffeur · Differenzler · Bieter · Sidi Barani · Pandur · Handj
 
 Jede Jassart hat einstellbare Regelvarianten und drei Computerstärken (Anfänger, Fortgeschritten, Profi). Die stärkste Stufe rechnet mit Monte-Carlo-Simulationen, sieht aber nie fremde Karten.
 
+## Online mit Freunden
+
+Startseite → «Online mit Freunden spielen»: Tisch erstellen, Link teilen, freie Plätze spielt der Computer. Vorerst Schieber. Technik und Einrichtung: [docs/online.md](docs/online.md).
+
 ## Auf dem iPhone installieren
 
 1. Link oben in **Safari** öffnen.

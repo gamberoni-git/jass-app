@@ -1,7 +1,7 @@
 import { GAMES } from '../core/games';
 import { SuitIcon } from './SuitIcon';
 
-export function StartScreen({ onSelect, onCards }: { onSelect: (id: string) => void; onCards: () => void }) {
+export function StartScreen({ onSelect, onCards, onOnline, onlineResume }: { onSelect: (id: string) => void; onCards: () => void; onOnline: () => void; onlineResume: boolean }) {
   return (
     <div className="start">
       <header className="start-header">
@@ -14,6 +14,10 @@ export function StartScreen({ onSelect, onCards }: { onSelect: (id: string) => v
         </div>
         <p>Wähle eine Jassart</p>
       </header>
+      <button className="online-tile" onClick={onOnline}>
+        <span className="game-name">{onlineResume ? 'Online-Partie fortsetzen' : 'Online mit Freunden spielen'}</span>
+        <span className="game-short">Tisch erstellen, Link teilen, freie Plätze spielt der Computer.</span>
+      </button>
       <div className="game-grid">
         {GAMES.map((g) => (
           <button key={g.id} className={`game-tile ${g.available ? '' : 'soon'}`} onClick={() => g.available && onSelect(g.id)} disabled={!g.available}>
