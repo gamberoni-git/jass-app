@@ -1,3 +1,4 @@
+import { PlayerNamesEditor } from '../../ui/PlayerNamesEditor';
 import { DeArtPicker } from '../../ui/DeArtPicker';
 import type { DeckStyle } from '../../core/cards';
 import type { AiLevel } from '../schieber/state';
@@ -26,6 +27,7 @@ export function SidiSetup({ value, onChange, onStart, onBack }: { value: SidiSet
           ))}
         </div>
         <DeArtPicker style={style} />
+        <PlayerNamesEditor />
       </section>
       <section>
         <h3>Computerspieler</h3>

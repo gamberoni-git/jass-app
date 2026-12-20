@@ -1,3 +1,4 @@
+import { liveNames } from '../../ui/playerNames';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Card, DeckStyle } from '../../core/cards';
 import { sameCard } from '../../core/cards';
@@ -15,7 +16,7 @@ import {
 } from './state';
 import { aiBid, aiBieterCard, aiChooseModeAndDiscards, aiKingPlays } from './ai';
 
-const NAMES = ['Du', 'Rechts', 'Links'];
+const NAMES = liveNames(['Du', 'Rechts', 'Links']);
 const POSITIONS = ['bottom', 'right', 'left'];
 
 export function BieterTable({ config, style, onExit }: { config: BieterConfig; style: DeckStyle; onExit: () => void }) {

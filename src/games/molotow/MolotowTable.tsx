@@ -1,3 +1,4 @@
+import { named } from '../../ui/playerNames';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Card, DeckStyle } from '../../core/cards';
 import { SUIT_NAMES } from '../../core/cards';
@@ -12,10 +13,10 @@ import { aiMolotowCard } from './ai';
 
 export function molotowNames(p: number): string[] {
   switch (p) {
-    case 3: return ['Du', 'Rechts', 'Links'];
-    case 5: return ['Du', 'Rechts', 'Oben rechts', 'Oben links', 'Links'];
-    case 6: return ['Du', 'Rechts', 'Oben rechts', 'Gegenüber', 'Oben links', 'Links'];
-    default: return ['Du', 'Rechts', 'Gegenüber', 'Links'];
+    case 3: return named(['Du', 'Rechts', 'Links']);
+    case 5: return named(['Du', 'Rechts', 'Oben rechts', 'Oben links', 'Links']);
+    case 6: return named(['Du', 'Rechts', 'Oben rechts', 'Gegenüber', 'Oben links', 'Links']);
+    default: return named(['Du', 'Rechts', 'Gegenüber', 'Links']);
   }
 }
 function positionsFor(p: number): string[] {

@@ -18,9 +18,7 @@ for g in defs:
     rank = m.group(2)
     uses = [u for u in g if u.tag == f'{{{NS}}}use']
     if rank in ('jack', 'queen', 'king', '1'):
-        # Swiss style: no letters in the corners, only the small suit symbol
-        for u in uses:
-            if u.get(HREF) in ('#jack', '#queen', '#king', '#ace'): g.remove(u)
+        # keep the corner letters; they are renamed to Swiss/German indices below (B/D/K/A)
         continue
     nums = [u for u in uses if u.get(HREF, '').startswith('#n_')]
     small = [u for u in uses if u.get(HREF) in SUITS and ('2.4' not in (u.get('transform') or ''))]
@@ -44,6 +42,10 @@ for g in defs:
     # small suits (centered symbols)
     a = mat_a(tl_suit); r = a - float(tl_suit.get('x')); clone(tl_suit, a - (2 * cx - r))
     r = float(br_suit.get('x')); clone(br_suit, 2 * cx - r)
+# Swiss indices: Jack = B (Bube/Buur), Queen = D (Dame), King = K, Ace = A
+for gid, letter in (('jack', 'B'), ('queen', 'D')):
+    g = next(x for x in defs if x.get('id') == gid)
+    for t in g.iter(f'{{{NS}}}text'): t.text = letter
 for t in root.iter(f'{{{NS}}}text'):
     t.set('font-family', 'DejaVu Serif, Georgia, Times New Roman, serif')
 for el in list(root):

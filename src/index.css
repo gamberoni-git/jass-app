@@ -110,8 +110,6 @@ select { width: 100%; padding: 10px; border-radius: 10px; border: 1.5px solid #c
 .my-info { display: flex; gap: 6px; align-items: center; justify-content: center; min-height: 22px; flex-wrap: wrap; }
 .your-turn { color: var(--gold); font-weight: 700; font-size: 14px; }
 .my-hand { display: flex; justify-content: center; padding-top: 4px; }
-.my-hand .card { margin-left: calc(var(--card-w) * -0.42); transition: transform .12s; }
-@media (min-width: 700px) { .my-hand .card { margin-left: calc(var(--card-w) * -0.2); } }
 .my-hand .card:first-child { margin-left: 0; }
 .card { display: block; height: auto; user-select: none; }
 .card.playable { cursor: pointer; }
@@ -224,9 +222,64 @@ select { width: 100%; padding: 10px; border-radius: 10px; border: 1.5px solid #c
   .opp-top { left: 27%; }
   .hand-points { bottom: 2px; }
   .opp-left .opp-cards .card, .opp-right .opp-cards .card { margin-top: -30px; }
-  .my-hand .card { margin-left: calc(var(--card-w) * -0.1); }
   .my-area { padding-top: 2px; }
   .panel { max-height: calc(100dvh - 24px); overflow-y: auto; }
   .modal.low { padding-bottom: 8vh; }
 }
 .modal:not(.low) > .panel { margin: auto; }
+
+/* Own hand: cards side by side if there is room, overlapping only when needed */
+.my-hand {
+  --avail: calc(100vw - 12px - var(--sal) - var(--sar));
+  --hand-min: min(17vw, 92px, 15dvh);
+  --hand-max: min(120px, 19dvh);
+  --card-w: clamp(var(--hand-min), calc(var(--avail) / var(--n) - 4px), var(--hand-max));
+}
+.my-hand .card { margin-left: min(4px, calc((var(--avail) - var(--n) * var(--card-w)) / max(var(--n) - 1, 1))); transition: transform .12s; flex: none; }
+.my-hand .card:first-child { margin-left: 0; }
+
+/* Trick table: one field per player, cards as large as possible (like a TV jass table) */
+.felt-grid { display: flex; flex-direction: column; min-height: 0; padding: 0 var(--sar) 0 var(--sal); }
+.seat-grid { position: relative; flex: 1; min-height: 0; display: grid; grid-template-rows: 1fr 1fr; }
+.seat-row { display: flex; min-height: 0; }
+.seat-cell { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
+.seat-row.top .seat-cell { flex-direction: column-reverse; }
+.seat-cell + .seat-cell { border-left: 3px solid #b8743a; }
+.cross-h { position: absolute; left: 0; right: 0; top: 50%; height: 3px; margin-top: -1.5px; background: #b8743a; pointer-events: none; }
+.seat-label { position: relative; isolation: isolate; display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 4px; padding: 6px 10px; min-height: 30px; color: #fff; font-size: 13px; line-height: 1.2; text-align: center; }
+.seat-label small { color: #bdd; font-size: 11px; }
+.seat-label::before { content: ''; position: absolute; inset: 3px 4px; background: rgba(0,0,0,.45); border-radius: 6px; z-index: -1; }
+.seat-cell.active .seat-label::before { background: var(--gold); }
+.seat-cell.active .seat-label { color: #222; }
+.seat-cell.active .seat-label small { color: #333; }
+.me-name { font-weight: 600; }
+.seat-card { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; container-type: size; }
+.seat-card .trick-card { position: static; width: min(88cqw, calc(94cqh / 1.5)); }
+.seat-card .trick-card .card { width: 100%; }
+.seat-card .bubble { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+.grid-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 4; background: rgba(0,0,0,.5); border-radius: 12px; padding: 8px 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; color: #dfe; font-size: 12px; max-width: 92%; }
+.felt-foot { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; padding: 2px 6px; }
+.felt-foot .last-btn { position: static; transform: none; flex: none; background: rgba(0,0,0,.35); border: 1.5px solid #b8743a; }
+.felt-grid .hand-points { position: static; padding: 3px 4px; text-align: center; }
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .seat-grid { display: flex; }
+  .seat-row { flex: var(--cnt) 1 0; min-width: 0; }
+  .seat-row.bottom { flex-direction: row-reverse; border-left: 3px solid #b8743a; }
+  .seat-row.top .seat-cell { flex-direction: column; }
+  .seat-row.bottom .seat-cell + .seat-cell { border-left: none; border-right: 3px solid #b8743a; }
+  .cross-h { display: none; }
+  .seat-label { min-height: 26px; padding: 4px 8px; }
+  .seat-label small { display: none; }
+  .my-hand { --hand-max: min(120px, 16dvh); }
+  .my-info { min-height: 0; }
+}
+
+/* Player names editor (setup screens) */
+.names-editor { margin: 14px 0 4px; border: 1.5px solid #ddd; border-radius: 12px; background: #fff; padding: 0 12px; }
+.names-editor summary { cursor: pointer; padding: 12px 0; font-weight: 600; }
+.names-editor[open] summary { border-bottom: 1px solid #eee; margin-bottom: 8px; }
+.names-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 14px; }
+.names-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: #666; }
+.names-grid input { font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #ccc; width: 100%; }
+.names-editor .hint { margin: 8px 0 12px; }

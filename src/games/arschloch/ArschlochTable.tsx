@@ -1,3 +1,4 @@
+import { named } from '../../ui/playerNames';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Card, DeckStyle } from '../../core/cards';
 import { sameCard } from '../../core/cards';
@@ -11,10 +12,10 @@ import { aiArAction, applyAr } from './ai';
 
 export function arNames(p: number): string[] {
   switch (p) {
-    case 5: return ['Du', 'Rechts', 'Oben rechts', 'Oben links', 'Links'];
-    case 6: return ['Du', 'Rechts', 'Oben rechts', 'Gegenüber', 'Oben links', 'Links'];
-    case 7: return ['Du', 'Rechts', 'Oben rechts', 'Oben Mitte rechts', 'Oben Mitte links', 'Oben links', 'Links'];
-    default: return ['Du', 'Rechts', 'Gegenüber', 'Links'];
+    case 5: return named(['Du', 'Rechts', 'Oben rechts', 'Oben links', 'Links']);
+    case 6: return named(['Du', 'Rechts', 'Oben rechts', 'Gegenüber', 'Oben links', 'Links']);
+    case 7: return named(['Du', 'Rechts', 'Oben rechts', 'Oben Mitte rechts', 'Oben Mitte links', 'Oben links', 'Links']);
+    default: return named(['Du', 'Rechts', 'Gegenüber', 'Links']);
   }
 }
 function positionsFor(p: number): string[] {
@@ -120,6 +121,7 @@ export function ArschlochTable({ config, style, onExit }: { config: ArConfig; st
       </div>
 
       <TableBody
+        layout="center"
         style={style}
         positions={positionsFor(n)}
         handSizes={g.hands.map((h) => Math.min(h.length, 9))}

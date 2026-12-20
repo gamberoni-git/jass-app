@@ -1,3 +1,4 @@
+import { named } from '../../ui/playerNames';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Card, DeckStyle } from '../../core/cards';
 import type { Mode, Play } from '../schieber/rules';
@@ -14,7 +15,7 @@ import {
 import { aiPandurBid, aiPandurCard, aiPandurTrump } from './ai';
 
 export function pandurNames(players: number): string[] {
-  return players === 3 ? ['Du', 'Rechts', 'Links'] : ['Du', 'Rechts', 'Gegenüber', 'Links'];
+  return named(players === 3 ? ['Du', 'Rechts', 'Links'] : ['Du', 'Rechts', 'Gegenüber', 'Links']);
 }
 
 /** Finish a game without UI (all computer players at level 2) – used when you are already out. */

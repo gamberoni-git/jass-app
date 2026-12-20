@@ -1,3 +1,4 @@
+import { named } from '../../ui/playerNames';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Card, DeckStyle, Suit } from '../../core/cards';
 import { SUIT_NAMES, SUITS } from '../../core/cards';
@@ -12,10 +13,10 @@ import { aiTSAction, applyAction } from './ai';
 
 export function tsNames(p: number): string[] {
   switch (p) {
-    case 2: return ['Du', 'Gegenüber'];
-    case 3: return ['Du', 'Rechts', 'Links'];
-    case 5: return ['Du', 'Rechts', 'Oben rechts', 'Oben links', 'Links'];
-    default: return ['Du', 'Rechts', 'Gegenüber', 'Links'];
+    case 2: return named(['Du', 'Gegenüber']);
+    case 3: return named(['Du', 'Rechts', 'Links']);
+    case 5: return named(['Du', 'Rechts', 'Oben rechts', 'Oben links', 'Links']);
+    default: return named(['Du', 'Rechts', 'Gegenüber', 'Links']);
   }
 }
 function positionsFor(p: number): string[] {
@@ -118,6 +119,7 @@ export function TschauSeppTable({ config, style, onExit }: { config: TSConfig; s
       </div>
 
       <TableBody
+        layout="center"
         style={style}
         positions={positionsFor(P)}
         handSizes={g.hands.map((h) => Math.min(h.length, 12))}

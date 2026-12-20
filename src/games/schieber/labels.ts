@@ -1,3 +1,4 @@
+import { liveNames } from '../../ui/playerNames';
 import type { DeckStyle } from '../../core/cards';
 import { SUIT_NAMES } from '../../core/cards';
 import type { Mode, ModeKey } from './rules';
@@ -18,5 +19,5 @@ export function modeKeyLabel(k: ModeKey, style: DeckStyle): string {
   return modeLabel({ kind: k } as Mode, style);
 }
 
-export const SEAT_NAMES = ['Du', 'Rechts', 'Partner', 'Links'];
+export const SEAT_NAMES = liveNames(['Du', 'Rechts', 'Partner', 'Links']);
 export const LEVEL_NAMES: Record<number, string> = { 1: 'Anfänger', 2: 'Fortgeschritten', 3: 'Profi' };

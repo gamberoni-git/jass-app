@@ -1,3 +1,4 @@
+import { named } from '../../ui/playerNames';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Card, DeckStyle } from '../../core/cards';
 import { cardName } from '../../core/cards';
@@ -14,7 +15,7 @@ import { decideDrop, decideSwap, handjassActor, localOfSeat, localPoints, newHan
 import { aiDrop, aiHandjassCard, aiSwap } from './ai';
 
 export function handjassNames(players: number): string[] {
-  return players === 3 ? ['Du', 'Rechts', 'Links'] : ['Du', 'Rechts', 'Gegenüber', 'Links'];
+  return named(players === 3 ? ['Du', 'Rechts', 'Links'] : ['Du', 'Rechts', 'Gegenüber', 'Links']);
 }
 
 function simulateRest(g0: HandjassGame): HandjassGame {

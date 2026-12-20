@@ -1,3 +1,4 @@
+import { PlayerNamesEditor } from '../../ui/PlayerNamesEditor';
 import { DeArtPicker } from '../../ui/DeArtPicker';
 import type { DeckStyle } from '../../core/cards';
 import type { AiLevel, SchieberConfig } from './state';
@@ -37,6 +38,7 @@ export function SchieberSetup({ value, onChange, onStart, onBack }: { value: Set
           ))}
         </div>
         <DeArtPicker style={style} />
+        <PlayerNamesEditor />
       </section>
 
       <section>

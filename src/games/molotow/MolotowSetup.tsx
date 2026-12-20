@@ -1,3 +1,4 @@
+import { PlayerNamesEditor } from '../../ui/PlayerNamesEditor';
 import { DeArtPicker } from '../../ui/DeArtPicker';
 import type { DeckStyle } from '../../core/cards';
 import type { AiLevel } from '../schieber/state';
@@ -28,6 +29,7 @@ export function MolotowSetup({ value, onChange, onStart, onBack }: { value: Molo
           ))}
         </div>
         <DeArtPicker style={style} />
+        <PlayerNamesEditor many />
       </section>
       <section>
         <h3>Spieler</h3>
