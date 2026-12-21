@@ -4,7 +4,7 @@
  * L3: Monte-Carlo over all moves with sampled hidden hands (respecting cards known from the middle) and L2 rollouts.
  */
 import type { Card } from '../../core/cards';
-import { fullDeck, shuffle } from '../../core/cards';
+import { cardId, fullDeck, shuffle } from '../../core/cards';
 import type { AiLevel } from '../schieber/state';
 import type { HoseGame } from './state';
 import { canKnock, handValue, hoseDealer, hoseKnock, hoseSwap, hoseSwapAll } from './state';
@@ -47,18 +47,16 @@ export function hosePolicy(g: HoseGame, knockAt = 26): HoseAction {
   return best.a;
 }
 
-const key = (c: Card) => `${c.suit}${c.rank}`;
-
 function sample(g: HoseGame, me: number, rng: () => number): HoseGame {
-  const seen = new Set<string>([...g.hands[me].map(key), ...g.middle.map(key)]);
-  let pool = shuffle(fullDeck().filter((c) => !seen.has(key(c))), rng);
+  const seen = new Set<string>([...g.hands[me].map(cardId), ...g.middle.map(cardId)]);
+  let pool = shuffle(fullDeck().filter((c) => !seen.has(cardId(c))), rng);
   const hands: Card[][] = g.hands.map((h, s) => (s === me ? h.slice() : []));
-  const knownOf = (s: number) => pool.filter((c) => g.known[key(c)] === s);
+  const knownOf = (s: number) => pool.filter((c) => g.known[cardId(c)] === s);
   for (let s = 0; s < hands.length; s++) {
     if (s === me || g.hands[s].length === 0) continue;
     const fixed = knownOf(s).slice(0, g.hands[s].length);
     const need = g.hands[s].length - fixed.length;
-    const free = pool.filter((c) => g.known[key(c)] === undefined);
+    const free = pool.filter((c) => g.known[cardId(c)] === undefined);
     // opponents improved their hands on every turn: best of (1 + turns) random fills, 
     const tries = 1 + Math.min(4, g.taken[s] ?? 0);
     let best: Card[] | null = null;
@@ -71,8 +69,8 @@ function sample(g: HoseGame, me: number, rng: () => number): HoseGame {
     }
     if (!best) best = [...fixed, ...shuffle(free, rng).slice(0, need)];
     hands[s] = best;
-    const used = new Set(best.map(key));
-    pool = pool.filter((c) => !used.has(key(c)));
+    const used = new Set(best.map(cardId));
+    pool = pool.filter((c) => !used.has(cardId(c)));
   }
   return { ...g, hands, stock: pool, events: [] };
 }

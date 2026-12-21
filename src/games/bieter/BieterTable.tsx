@@ -1,6 +1,7 @@
 import { liveNames } from '../../ui/playerNames';
 import { useGameState } from '../../ui/session';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useBubbles } from '../../ui/useBubbles';
+import { useEffect, useMemo, useState } from 'react';
 import type { Card, DeckStyle } from '../../core/cards';
 import { sameCard } from '../../core/cards';
 import type { Mode, Play } from '../schieber/rules';
@@ -23,19 +24,12 @@ const POSITIONS = ['bottom', 'right', 'left'];
 export function BieterTable({ config, style, onExit }: { config: BieterConfig; style: DeckStyle; onExit: () => void }) {
   const [g, setG] = useGameState<BieterGame>(config, style, () => newBieter(config));
   const [pause, setPause] = useState<CompletedTrick | null>(null);
-  const [bubbles, setBubbles] = useState<Record<number, string>>({});
+  const { bubbles, bubble, later, clearBubbles } = useBubbles();
   const [showLast, setShowLast] = useState(false);
   const [showBoard, setShowBoard] = useState(false);
   const [bidValue, setBidValue] = useState(config.minBid);
   const [sel, setSel] = useState<Card[]>([]);
-  const timers = useRef<number[]>([]);
   const level = (seat: number) => config.aiLevel[seat - 1];
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
-
-  const bubble = (seat: number, text: string, ms = 2200) => {
-    setBubbles((b) => ({ ...b, [seat]: text }));
-    timers.current.push(window.setTimeout(() => setBubbles((b) => { const n = { ...b }; if (n[seat] === text) delete n[seat]; return n; }), ms));
-  };
 
   const doBid = (game: BieterGame, amount: number | null) => {
     const p = game.bidTurn;
@@ -67,7 +61,7 @@ export function BieterTable({ config, style, onExit }: { config: BieterConfig; s
         for (const d of ng.weisDecl) if (d.weis.length) bubble(d.player, d.weis.map(weisLabel).join(' + ') + (sideOf(ng, d.player) === ng.weisSide ? ' ✓' : ''), 3200);
       }
       setPause(ng.lastTrick);
-      timers.current.push(window.setTimeout(() => setPause(null), 1300));
+      later(() => setPause(null), 1300);
     }
     setG(ng);
   };
@@ -241,7 +235,7 @@ export function BieterTable({ config, style, onExit }: { config: BieterConfig; s
             <h3>{(g.winner === 0) === (g.king === 0) ? 'Gewonnen! 🏆' : 'Verloren'}</h3>
             <p>{g.winner === 0 ? `Der König (${kingName}) hat sein Gebot von ${g.bid} erreicht.` : `Die Gegner haben ${config.oppTarget} erreicht, bevor der König (${kingName}) auf ${g.bid} kam.`}</p>
             {last && <ResultTable g={g} />}
-            <button className="primary" onClick={() => { setG(newBieter(config)); setBubbles({}); setBidValue(config.minBid); }}>Neue Partie</button>
+            <button className="primary" onClick={() => { setG(newBieter(config)); clearBubbles(); setBidValue(config.minBid); }}>Neue Partie</button>
             <button className="secondary" onClick={onExit}>Zurück zum Menü</button>
           </div>
         </div>

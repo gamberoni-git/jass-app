@@ -1,6 +1,7 @@
-import { named } from '../../ui/playerNames';
 import { useGameState } from '../../ui/session';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { seatNames, seatPositions } from '../../ui/seats';
+import { useBubbles } from '../../ui/useBubbles';
+import { useEffect, useMemo, useState } from 'react';
 import type { Card, DeckStyle } from '../../core/cards';
 import { cardName } from '../../core/cards';
 import type { Play } from '../schieber/rules';
@@ -9,15 +10,11 @@ import type { CompletedTrick } from '../schieber/state';
 import { legalFor } from '../schieber/state';
 import { LEVEL_NAMES } from '../schieber/labels';
 import { ModeBadge } from '../schieber/SchieberTable';
-import { POS, TableBody } from '../../ui/TableBody';
+import { TableBody } from '../../ui/TableBody';
 import { CardView } from '../../ui/CardView';
 import type { HandjassConfig, HandjassGame } from './state';
 import { decideDrop, decideSwap, handjassActor, localOfSeat, localPoints, newHandjass, nextHandjassHand, playHandjassCard, seatOfLocal, trumpMode } from './state';
 import { aiDrop, aiHandjassCard, aiSwap } from './ai';
-
-export function handjassNames(players: number): string[] {
-  return named(players === 3 ? ['Du', 'Rechts', 'Links'] : ['Du', 'Rechts', 'Gegenüber', 'Links']);
-}
 
 function simulateRest(g0: HandjassGame): HandjassGame {
   let g = g0;
@@ -34,21 +31,13 @@ function simulateRest(g0: HandjassGame): HandjassGame {
 export function HandjassTable({ config, style, onExit }: { config: HandjassConfig; style: DeckStyle; onExit: () => void }) {
   const [g, setG] = useGameState<HandjassGame>(config, style, () => newHandjass(config));
   const [pause, setPause] = useState<CompletedTrick | null>(null);
-  const [bubbles, setBubbles] = useState<Record<number, string>>({});
+  const { bubbles, bubble, later, clearBubbles } = useBubbles(2000);
   const [showLast, setShowLast] = useState(false);
   const [showBoard, setShowBoard] = useState(false);
   const [watching, setWatching] = useState(false);
-  const timers = useRef<number[]>([]);
   const P = config.players;
-  const NAMES = handjassNames(P);
-  const positions = P === 3 ? ['bottom', 'right', 'left'] : POS;
+  const NAMES = seatNames(P);
   const level = (seat: number) => config.aiLevel[seat - 1] ?? 2;
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
-
-  const bubble = (seat: number, text: string, ms = 2000) => {
-    setBubbles((b) => ({ ...b, [seat]: text }));
-    timers.current.push(window.setTimeout(() => setBubbles((b) => { const n = { ...b }; if (n[seat] === text) delete n[seat]; return n; }), ms));
-  };
 
   const doSwap = (game: HandjassGame, swap: boolean) => {
     if (swap) bubble(game.swapSeat!, 'Ich tausche die 6');
@@ -70,7 +59,7 @@ export function HandjassTable({ config, style, onExit }: { config: HandjassConfi
         for (const d of ng.weisDecl) if (d.weis.length) bubble(seatOfLocal(ng, d.player), d.weis.map(weisLabel).join(' + ') + (d.player === ng.weisWinner ? ' ✓' : ''), 3000);
       }
       setPause(ng.lastTrick);
-      timers.current.push(window.setTimeout(() => setPause(null), 1300));
+      later(() => setPause(null), 1300);
     }
     setG(ng);
   };
@@ -125,7 +114,7 @@ export function HandjassTable({ config, style, onExit }: { config: HandjassConfi
 
       <TableBody
         style={style}
-        positions={positions}
+        positions={seatPositions(P)}
         handSizes={Array.from({ length: P }, (_, s) => (g.phase === 'play' && !g.playing.includes(s) ? 0 : g.hands[s]?.length ?? 0))}
         myHand={myHand}
         legal={legal}
@@ -214,7 +203,7 @@ export function HandjassTable({ config, style, onExit }: { config: HandjassConfi
               <thead><tr><th>Rang</th><th>Spieler</th><th>Striche</th></tr></thead>
               <tbody>{g.finished.map((s, i) => <tr key={s}><td>{i + 1}</td><td>{NAMES[s]}</td><td>{g.strokes[s]}</td></tr>)}</tbody>
             </table>
-            <button className="primary" onClick={() => { setG(newHandjass(config)); setBubbles({}); setWatching(false); }}>Neue Partie</button>
+            <button className="primary" onClick={() => { setG(newHandjass(config)); clearBubbles(); setWatching(false); }}>Neue Partie</button>
             <button className="secondary" onClick={onExit}>Zurück zum Menü</button>
           </div>
         </div>

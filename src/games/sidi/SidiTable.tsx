@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useGameState } from '../../ui/session';
+import { useBubbles } from '../../ui/useBubbles';
 import type { Card, DeckStyle } from '../../core/cards';
 import type { Mode, Play } from '../schieber/rules';
 import { legalCards, teamOf, weisLabel } from '../schieber/rules';
@@ -17,19 +18,12 @@ const factorLabel = (f: number) => (f === 4 ? ' · gekontert ×4' : f === 2 ? ' 
 export function SidiTable({ config, style, onExit }: { config: SidiConfig; style: DeckStyle; onExit: () => void }) {
   const [g, setG] = useGameState<SidiGame>(config, style, () => newSidi(config));
   const [pause, setPause] = useState<CompletedTrick | null>(null);
-  const [bubbles, setBubbles] = useState<Record<number, string>>({});
+  const { bubbles, bubble, later, clearBubbles } = useBubbles();
   const [showLast, setShowLast] = useState(false);
   const [showBoard, setShowBoard] = useState(false);
   const [amount, setAmount] = useState(config.minBid);
   const [mode, setMode] = useState<Mode>(sidiModes(config)[0]);
-  const timers = useRef<number[]>([]);
   const level = (seat: number) => config.aiLevel[seat - 1];
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
-
-  const bubble = (seat: number, text: string, ms = 2200) => {
-    setBubbles((b) => ({ ...b, [seat]: text }));
-    timers.current.push(window.setTimeout(() => setBubbles((b) => { const n = { ...b }; if (n[seat] === text) delete n[seat]; return n; }), ms));
-  };
 
   const doBid = (game: SidiGame, a: BidAction) => {
     const p = game.bidTurn;
@@ -54,7 +48,7 @@ export function SidiTable({ config, style, onExit }: { config: SidiConfig; style
         for (const d of ng.weisDecl) if (d.weis.length) bubble(d.player, d.weis.map(weisLabel).join(' + ') + (teamOf(d.player) === ng.weisWinnerTeam ? ' ✓' : ''), 3200);
       }
       setPause(ng.lastTrick);
-      timers.current.push(window.setTimeout(() => setPause(null), 1300));
+      later(() => setPause(null), 1300);
     }
     setG(ng);
   };
@@ -192,7 +186,7 @@ export function SidiTable({ config, style, onExit }: { config: SidiConfig; style
               <button className="primary" onClick={() => setG(nextSidiHand(g))}>Nächstes Spiel</button>
             ) : (
               <>
-                <button className="primary" onClick={() => { setG(newSidi(config)); setBubbles({}); }}>Neue Partie</button>
+                <button className="primary" onClick={() => { setG(newSidi(config)); clearBubbles(); }}>Neue Partie</button>
                 <button className="secondary" onClick={onExit}>Zurück zum Menü</button>
               </>
             )}

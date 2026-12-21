@@ -1,54 +1,25 @@
-import { named } from '../../ui/playerNames';
-import { useGameState, useIsResumed } from '../../ui/session';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useGameState } from '../../ui/session';
+import { seatNames, seatPositions, shortSeatName } from '../../ui/seats';
+import { useEventBubbles } from '../../ui/useBubbles';
+import { useEffect, useMemo, useState } from 'react';
 import type { Card, DeckStyle } from '../../core/cards';
 import { sameCard } from '../../core/cards';
 import type { AiLevel } from '../schieber/state';
 import { LEVEL_NAMES } from '../schieber/labels';
-import { POS, TableBody } from '../../ui/TableBody';
+import { TableBody } from '../../ui/TableBody';
 import { CardView } from '../../ui/CardView';
 import type { ArConfig, ArGame } from './state';
 import { arActor, arGive, arOptions, arPass, arPlay, canPass, isLegalPlay, lastPlay, newAr, nextArRound, roleName, valueOf } from './state';
 import { aiArAction, applyAr } from './ai';
 
-export function arNames(p: number): string[] {
-  switch (p) {
-    case 5: return named(['Du', 'Rechts', 'Oben rechts', 'Oben links', 'Links']);
-    case 6: return named(['Du', 'Rechts', 'Oben rechts', 'Gegenüber', 'Oben links', 'Links']);
-    case 7: return named(['Du', 'Rechts', 'Oben rechts', 'Oben Mitte rechts', 'Oben Mitte links', 'Oben links', 'Links']);
-    default: return named(['Du', 'Rechts', 'Gegenüber', 'Links']);
-  }
-}
-function positionsFor(p: number): string[] {
-  switch (p) {
-    case 5: return ['bottom', 'right', 'topright', 'topleft', 'left'];
-    case 6: return ['bottom', 'right', 'topright', 'top', 'topleft', 'left'];
-    case 7: return ['bottom', 'right', 'topright', 'tmr', 'tml', 'topleft', 'left'];
-    default: return POS;
-  }
-}
-const SHORT: Record<string, string> = { 'Oben Mitte rechts': 'Mitte re.', 'Oben Mitte links': 'Mitte li.' };
-
 export function ArschlochTable({ config, style, onExit }: { config: ArConfig; style: DeckStyle; onExit: () => void }) {
   const [g, setG] = useGameState<ArGame>(config, style, () => newAr(config));
-  const [bubbles, setBubbles] = useState<Record<number, string>>({});
+  const { bubbles, clearBubbles } = useEventBubbles(g, 1500);
   const [sel, setSel] = useState<Card[]>([]);
   const [showBoard, setShowBoard] = useState(false);
-  const timers = useRef<number[]>([]);
-  const seenEv = useRef(useIsResumed() ? g.evId : 0);
   const n = config.players;
-  const NAMES = arNames(n);
+  const NAMES = seatNames(n);
   const level = (seat: number) => (config.aiLevel[seat - 1] ?? 2) as AiLevel;
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
-
-  useEffect(() => {
-    for (const e of g.events) {
-      if (e.id <= seenEv.current) continue;
-      setBubbles((b) => ({ ...b, [e.seat]: e.text }));
-      timers.current.push(window.setTimeout(() => setBubbles((b) => { const x = { ...b }; if (x[e.seat] === e.text) delete x[e.seat]; return x; }), 1500));
-    }
-    seenEv.current = g.evId;
-  }, [g]);
 
   const actor = g.phase === 'play' || g.phase === 'exchange' ? arActor(g) : -1;
   const meOut = g.phase === 'play' && g.out.includes(0);
@@ -124,7 +95,7 @@ export function ArschlochTable({ config, style, onExit }: { config: ArConfig; st
       <TableBody
         layout="center"
         style={style}
-        positions={positionsFor(n)}
+        positions={seatPositions(n)}
         handSizes={g.hands.map((h) => Math.min(h.length, 9))}
         myHand={hand}
         legal={myTurn ? legalCards : []}
@@ -138,7 +109,7 @@ export function ArschlochTable({ config, style, onExit }: { config: ArConfig; st
         selected={sel}
         seatLabel={(s) => (
           <>
-            {SHORT[NAMES[s]] ?? NAMES[s]} <small>{LEVEL_NAMES[level(s)]}</small>
+            {shortSeatName(NAMES[s])} <small>{LEVEL_NAMES[level(s)]}</small>
             <span className="chip light">{g.hands[s].length} K.</span>
             {g.out.includes(s) && g.phase === 'play' ? <span className="chip">{roleName(n, g.out.indexOf(s))}</span> : roleOf(s) && <span className="chip light">{roleOf(s)}</span>}
           </>
@@ -167,7 +138,7 @@ export function ArschlochTable({ config, style, onExit }: { config: ArConfig; st
               <button className="primary" onClick={() => setG(nextArRound(g))}>Nächste Runde</button>
             ) : (
               <>
-                <button className="primary" onClick={() => { setG(newAr(config)); setBubbles({}); seenEv.current = 0; }}>Neue Partie</button>
+                <button className="primary" onClick={() => { setG(newAr(config)); clearBubbles(); }}>Neue Partie</button>
                 <button className="secondary" onClick={onExit}>Zurück zum Menü</button>
               </>
             )}
@@ -180,7 +151,7 @@ export function ArschlochTable({ config, style, onExit }: { config: ArConfig; st
           <div className="panel">
             <h3>Tafel</h3>
             <table className="result small">
-              <thead><tr><th>#</th>{NAMES.map((nm) => <th key={nm}>{SHORT[nm] ?? nm}</th>)}</tr></thead>
+              <thead><tr><th>#</th>{NAMES.map((nm) => <th key={nm}>{shortSeatName(nm)}</th>)}</tr></thead>
               <tbody>
                 {g.results.map((r, i) => <tr key={i}><td>{i + 1}</td>{NAMES.map((_, s) => <td key={s}>{n - 1 - r.indexOf(s)}</td>)}</tr>)}
                 <tr className="sum"><td>Total</td>{g.scores.map((v, j) => <td key={j}>{v}</td>)}</tr>

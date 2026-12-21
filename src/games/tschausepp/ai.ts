@@ -5,7 +5,7 @@
  * hidden hands (consistent with hand sizes, known swapped cards and observed voids) and L2 rollouts.
  */
 import type { Card, Suit } from '../../core/cards';
-import { fullDeck, sameCard, shuffle, SUITS } from '../../core/cards';
+import { cardId, fullDeck, sameCard, shuffle, SUITS } from '../../core/cards';
 import type { AiLevel } from '../schieber/state';
 import type { TSGame } from './state';
 import { bestSuit, handPoints, inRound, isUnder, tsCardPoints, tsDraw, tsLegal, tsPass, tsPlay, tsSwap, tsWish } from './state';
@@ -83,12 +83,10 @@ export function applyAction(g: TSGame, a: TSAction, rng: () => number): TSGame {
   }
 }
 
-const k = (c: Card) => `${c.suit}${c.rank}`;
-
 /** Sample a full deal consistent with what `me` knows. */
 function sample(g: TSGame, me: number, rng: () => number): TSGame | null {
-  const seen = new Set<string>([...g.hands[me].map(k), ...g.discard.map(k)]);
-  const unknown = shuffle(fullDeck().filter((c) => !seen.has(k(c))), rng);
+  const seen = new Set<string>([...g.hands[me].map(cardId), ...g.discard.map(cardId)]);
+  const unknown = shuffle(fullDeck().filter((c) => !seen.has(cardId(c))), rng);
   const P = g.config.players;
   for (let attempt = 0; attempt < 20; attempt++) {
     const pool = attempt ? shuffle(unknown, rng) : unknown.slice();
@@ -96,7 +94,7 @@ function sample(g: TSGame, me: number, rng: () => number): TSGame | null {
     // known cards first
     const rest: Card[] = [];
     for (const c of pool) {
-      const owner = g.known[k(c)];
+      const owner = g.known[cardId(c)];
       if (owner !== undefined && owner !== me && hands[owner].length < g.hands[owner].length) hands[owner].push(c);
       else rest.push(c);
     }

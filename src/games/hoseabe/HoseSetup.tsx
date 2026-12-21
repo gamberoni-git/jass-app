@@ -1,19 +1,12 @@
-import { PlayerNamesEditor } from '../../ui/PlayerNamesEditor';
-import { DeArtPicker } from '../../ui/DeArtPicker';
-import type { DeckStyle } from '../../core/cards';
-import type { AiLevel } from '../schieber/state';
+import type { SetupProps } from '../../ui/setup';
+import { CardsSection, LevelRows } from '../../ui/SetupSections';
+import { seatNames } from '../../ui/seats';
 import type { HoseConfig } from './state';
-import { LEVEL_NAMES } from '../schieber/labels';
-import { CardView } from '../../ui/CardView';
-import { hoseNames } from './HoseTable';
 
-export interface HoseSetupValue { style: DeckStyle; config: HoseConfig }
-
-export function HoseSetup({ value, onChange, onStart, onBack }: { value: HoseSetupValue; onChange: (v: HoseSetupValue) => void; onStart: () => void; onBack: () => void }) {
+export function HoseSetup({ value, onChange, onStart, onBack }: SetupProps<HoseConfig>) {
   const { style, config } = value;
   const set = (c: Partial<HoseConfig>) => onChange({ style, config: { ...config, ...c } });
-  const level = (i: number, l: AiLevel) => { const a = [...config.aiLevel]; a[i] = l; set({ aiLevel: a }); };
-  const names = hoseNames(config.players);
+  const names = seatNames(config.players);
   const opt = (k: keyof HoseConfig, label: string) => (
     <label className="check"><input type="checkbox" checked={config[k] as boolean} onChange={(e) => set({ [k]: e.target.checked } as Partial<HoseConfig>)} /> {label}</label>
   );
@@ -21,31 +14,13 @@ export function HoseSetup({ value, onChange, onStart, onBack }: { value: HoseSet
     <div className="setup">
       <button className="link" onClick={onBack}>← Jassarten</button>
       <h2>Hose abe</h2>
-      <section>
-        <h3>Karten</h3>
-        <div className="seg">
-          {(['de', 'fr'] as DeckStyle[]).map((s) => (
-            <button key={s} className={style === s ? 'on' : ''} onClick={() => onChange({ style: s, config })}>
-              <CardView card={{ suit: 'H', rank: 14 }} style={s} width={40} />{s === 'de' ? 'Deutsch' : 'Französisch'}
-            </button>
-          ))}
-        </div>
-        <DeArtPicker style={style} />
-        <PlayerNamesEditor many />
-      </section>
+      <CardsSection style={style} onStyle={(s) => onChange({ style: s, config })} sample={() => ({ suit: 'H', rank: 14 })} manyNames />
       <section>
         <h3>Spieler</h3>
         <div className="seg small">
           {([2, 3, 4, 5, 6, 7] as const).map((p) => <button key={p} className={config.players === p ? 'on' : ''} onClick={() => set({ players: p })}>{p}</button>)}
         </div>
-        {names.slice(1).map((label, i) => (
-          <div className="row" key={label}>
-            <span>{label}</span>
-            <div className="seg small">
-              {([1, 2, 3] as AiLevel[]).map((l) => <button key={l} className={(config.aiLevel[i] ?? 2) === l ? 'on' : ''} onClick={() => level(i, l)}>{LEVEL_NAMES[l]}</button>)}
-            </div>
-          </div>
-        ))}
+        <LevelRows rows={names.slice(1).map((label, i) => [label, i])} levels={config.aiLevel} onChange={(aiLevel) => set({ aiLevel })} />
       </section>
       <section>
         <h3>Varianten</h3>

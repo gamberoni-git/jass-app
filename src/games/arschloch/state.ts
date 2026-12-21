@@ -8,6 +8,7 @@
  */
 import type { Card } from '../../core/cards';
 import { fullDeck, sameCard, shuffle } from '../../core/cards';
+import { emit, type SeatEvent } from '../../core/events';
 import type { AiLevel } from '../schieber/state';
 
 export interface ArConfig {
@@ -29,7 +30,6 @@ export function normalizeAr(c: Partial<ArConfig>): ArConfig {
 
 export type ArPhase = 'exchange' | 'play' | 'handEnd' | 'gameOver';
 export interface ArPlay { seat: number; cards: Card[] }
-export interface ArEvent { seat: number; text: string; id: number }
 export interface ArExchange { giver: number; receiver: number; n: number }
 
 export interface ArGame {
@@ -49,7 +49,7 @@ export interface ArGame {
   results: number[][]; // finishing orders
   finished: number[]; // final ranking
   played: Card[]; // all cards played this round
-  events: ArEvent[];
+  events: SeatEvent[];
   evId: number;
 }
 
@@ -160,8 +160,6 @@ function nextWithCards(g: ArGame, from: number): number {
   for (let i = 1; i <= n; i++) { const s = (from + i) % n; if (g.hands[s].length > 0) return s; }
   return from;
 }
-
-function emit(g: ArGame, seat: number, text: string) { g.evId++; g.events = [...g.events.slice(-20), { seat, text, id: g.evId }]; }
 
 export const canPass = (g: ArGame) => g.phase === 'play' && g.pile.length > 0;
 

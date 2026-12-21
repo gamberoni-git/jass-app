@@ -20,7 +20,6 @@ export const BASE_MODES: Mode[] = [
   { kind: 'obenabe' },
   { kind: 'undenufe' },
 ];
-export const ALL_MODES: Mode[] = BASE_MODES;
 
 export function availableModes(opts: { slalom: boolean; misere: boolean }): Mode[] {
   const res = BASE_MODES.slice();

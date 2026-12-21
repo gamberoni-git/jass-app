@@ -1,6 +1,7 @@
 import { liveNames } from '../../ui/playerNames';
 import { useGameState } from '../../ui/session';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTimers } from '../../ui/useBubbles';
+import { useEffect, useMemo, useState } from 'react';
 import type { Card, DeckStyle } from '../../core/cards';
 import { cardName } from '../../core/cards';
 import type { Play } from '../schieber/rules';
@@ -23,16 +24,15 @@ export function DiffTable({ config, style, onExit }: { config: DiffConfig; style
   const [showLast, setShowLast] = useState(false);
   const [showBoard, setShowBoard] = useState(false);
   const [guess, setGuess] = useState(40);
-  const timers = useRef<number[]>([]);
+  const later = useTimers();
   const level = (seat: number) => config.aiLevel[seat - 1];
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   const doPlay = (game: DiffGame, c: Card) => {
     const before = game.hs!.tricks.length;
     const ng = playDiffCard(game, c);
     if (ng.hs!.tricks.length > before) {
       setPause(ng.lastTrick);
-      timers.current.push(window.setTimeout(() => setPause(null), 1300));
+      later(() => setPause(null), 1300);
     }
     setG(ng);
   };

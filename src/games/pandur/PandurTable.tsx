@@ -1,23 +1,20 @@
-import { named } from '../../ui/playerNames';
 import { useGameState } from '../../ui/session';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { seatNames, seatPositions } from '../../ui/seats';
+import { useBubbles } from '../../ui/useBubbles';
+import { useEffect, useMemo, useState } from 'react';
 import type { Card, DeckStyle } from '../../core/cards';
 import type { Mode, Play } from '../schieber/rules';
 import { weisLabel } from '../schieber/rules';
 import type { CompletedTrick } from '../schieber/state';
 import { LEVEL_NAMES } from '../schieber/labels';
 import { ModeBadge } from '../schieber/SchieberTable';
-import { POS, TableBody } from '../../ui/TableBody';
+import { TableBody } from '../../ui/TableBody';
 import type { PBid, PandurConfig, PandurGame } from './state';
 import {
   SPECIAL_NAMES, bidLabel, chooseTrump, legalSpecials, localOf, minNumBid, needsTrump, newPandur, nextPandurHand, pandurActor, pandurBid, pandurLegal,
   playPandurCard, seatOf, trumpOptions, writePoints,
 } from './state';
 import { aiPandurBid, aiPandurCard, aiPandurTrump } from './ai';
-
-export function pandurNames(players: number): string[] {
-  return named(players === 3 ? ['Du', 'Rechts', 'Links'] : ['Du', 'Rechts', 'Gegenüber', 'Links']);
-}
 
 /** Finish a game without UI (all computer players at level 2) – used when you are already out. */
 function simulateRest(g0: PandurGame): PandurGame {
@@ -35,22 +32,14 @@ function simulateRest(g0: PandurGame): PandurGame {
 export function PandurTable({ config, style, onExit }: { config: PandurConfig; style: DeckStyle; onExit: () => void }) {
   const [g, setG] = useGameState<PandurGame>(config, style, () => newPandur(config));
   const [pause, setPause] = useState<CompletedTrick | null>(null);
-  const [bubbles, setBubbles] = useState<Record<number, string>>({});
+  const { bubbles, bubble, later, clearBubbles } = useBubbles(2000);
   const [showLast, setShowLast] = useState(false);
   const [showBoard, setShowBoard] = useState(false);
   const [num, setNum] = useState(config.minBid);
   const [watching, setWatching] = useState(false);
-  const timers = useRef<number[]>([]);
   const P = config.players;
-  const NAMES = pandurNames(P);
-  const positions = P === 3 ? ['bottom', 'right', 'left'] : POS;
+  const NAMES = seatNames(P);
   const level = (seat: number) => config.aiLevel[seat - 1] ?? 2;
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
-
-  const bubble = (seat: number, text: string, ms = 2000) => {
-    setBubbles((b) => ({ ...b, [seat]: text }));
-    timers.current.push(window.setTimeout(() => setBubbles((b) => { const n = { ...b }; if (n[seat] === text) delete n[seat]; return n; }), ms));
-  };
 
   const doBid = (game: PandurGame, b: PBid | null) => {
     bubble(game.bidTurn, b ? bidLabel(b) : 'fort');
@@ -71,7 +60,7 @@ export function PandurTable({ config, style, onExit }: { config: PandurConfig; s
         for (const d of ng.weisDecl) if (d.weis.length) bubble(seatOf(ng, d.player), d.weis.map(weisLabel).join(' + '), 3000);
       }
       setPause(ng.lastTrick);
-      timers.current.push(window.setTimeout(() => setPause(null), 1300));
+      later(() => setPause(null), 1300);
     }
     setG(ng);
   };
@@ -123,7 +112,7 @@ export function PandurTable({ config, style, onExit }: { config: PandurConfig; s
 
       <TableBody
         style={style}
-        positions={positions}
+        positions={seatPositions(P)}
         handSizes={Array.from({ length: P }, (_, s) => g.hands[s]?.length ?? 0)}
         myHand={g.hands[0] ?? []}
         legal={legal}
@@ -222,7 +211,7 @@ export function PandurTable({ config, style, onExit }: { config: PandurConfig; s
               <thead><tr><th>Rang</th><th>Spieler</th><th>Punkte</th></tr></thead>
               <tbody>{g.finished.map((s, i) => <tr key={s}><td>{i + 1}</td><td>{NAMES[s]}</td><td>{g.scores[s]}</td></tr>)}</tbody>
             </table>
-            <button className="primary" onClick={() => { setG(newPandur(config)); setBubbles({}); setWatching(false); setNum(config.minBid); }}>Neue Partie</button>
+            <button className="primary" onClick={() => { setG(newPandur(config)); clearBubbles(); setWatching(false); setNum(config.minBid); }}>Neue Partie</button>
             <button className="secondary" onClick={onExit}>Zurück zum Menü</button>
           </div>
         </div>

@@ -4,7 +4,7 @@
  * keep top cards for the end). L3: Monte-Carlo over the options with sampled hidden hands and L2 rollouts.
  */
 import type { Card } from '../../core/cards';
-import { fullDeck, shuffle } from '../../core/cards';
+import { cardId, fullDeck, shuffle } from '../../core/cards';
 import type { AiLevel } from '../schieber/state';
 import type { ArGame } from './state';
 import { arGive, arOptions, arPass, arPlay, canPass, lastPlay, sortAr, valueOf, valueOrder } from './state';
@@ -71,18 +71,16 @@ export function applyAr(g: ArGame, a: ArAction): ArGame {
   return arPlay(g, a.cards);
 }
 
-const key = (c: Card) => `${c.suit}${c.rank}`;
-
 function sample(g: ArGame, me: number, rng: () => number): ArGame {
   const known = new Map<string, number>(); // cards I gave or received knowledge of
-  for (const gf of g.gifts) if (gf.from === me) for (const c of gf.cards) known.set(key(c), gf.to);
-  const seen = new Set<string>([...g.hands[me].map(key), ...g.played.map(key)]);
-  const unknown = shuffle(fullDeck().filter((c) => !seen.has(key(c))), rng);
+  for (const gf of g.gifts) if (gf.from === me) for (const c of gf.cards) known.set(cardId(c), gf.to);
+  const seen = new Set<string>([...g.hands[me].map(cardId), ...g.played.map(cardId)]);
+  const unknown = shuffle(fullDeck().filter((c) => !seen.has(cardId(c))), rng);
   const n = g.config.players;
   const hands: Card[][] = Array.from({ length: n }, (_, s) => (s === me ? g.hands[me].slice() : []));
   const rest: Card[] = [];
   for (const c of unknown) {
-    const o = known.get(key(c));
+    const o = known.get(cardId(c));
     if (o !== undefined && hands[o].length < g.hands[o].length) hands[o].push(c); else rest.push(c);
   }
   let i = 0;
