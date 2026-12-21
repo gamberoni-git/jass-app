@@ -5,7 +5,7 @@
  * real pot settlement.
  */
 import type { Card } from '../../core/cards';
-import { fullDeck, shuffle } from '../../core/cards';
+import { cardId, fullDeck, shuffle } from '../../core/cards';
 import type { AiLevel } from '../schieber/state';
 import type { Bid, ChGame } from './state';
 import { activeSeats, chBid, chDiscard, chExchange, chLegal, chPlay, chSwapSix, exchanger, legalBids, sixHolder, trickWinner } from './state';
@@ -73,12 +73,10 @@ export function chPolicy(g: ChGame): ChAction {
   return { kind: 'play', card: low(legal) };
 }
 
-const key = (x: Card) => `${x.suit}${x.rank}`;
-
 /** Deal unknown cards to the other active players (play phase), respecting voids. */
 function samplePlay(g: ChGame, me: number, rng: () => number): ChGame | null {
-  const seen = new Set<string>([...g.hands[me].map(key), ...g.played.map(key), key(g.upcard)]);
-  const pool = fullDeck().filter((x) => !seen.has(key(x)));
+  const seen = new Set<string>([...g.hands[me].map(cardId), ...g.played.map(cardId), cardId(g.upcard)]);
+  const pool = fullDeck().filter((x) => !seen.has(cardId(x)));
   const others = activeSeats(g).filter((s) => s !== me);
   for (let attempt = 0; attempt < 30; attempt++) {
     const sh = shuffle(pool, rng);
@@ -97,8 +95,8 @@ function samplePlay(g: ChGame, me: number, rng: () => number): ChGame | null {
 
 /** Sample a full deal for the bidding phase (others' hands and the stock). */
 function sampleBid(g: ChGame, me: number, rng: () => number): ChGame {
-  const seen = new Set<string>([...g.hands[me].map(key), key(g.upcard)]);
-  const sh = shuffle(fullDeck().filter((x) => !seen.has(key(x))), rng);
+  const seen = new Set<string>([...g.hands[me].map(cardId), cardId(g.upcard)]);
+  const sh = shuffle(fullDeck().filter((x) => !seen.has(cardId(x))), rng);
   const hands = g.hands.map((h, s) => (s === me ? h.slice() : sh.splice(0, h.length)));
   return { ...g, hands, stock: sh, events: [] };
 }

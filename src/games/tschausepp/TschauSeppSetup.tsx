@@ -1,41 +1,22 @@
-import { PlayerNamesEditor } from '../../ui/PlayerNamesEditor';
-import { DeArtPicker } from '../../ui/DeArtPicker';
-import type { DeckStyle } from '../../core/cards';
-import type { AiLevel } from '../schieber/state';
+import { intInput, type SetupProps } from '../../ui/setup';
+import { CardsSection, LevelRows } from '../../ui/SetupSections';
+import { seatNames } from '../../ui/seats';
 import type { TSConfig } from './state';
-import { LEVEL_NAMES } from '../schieber/labels';
-import { CardView } from '../../ui/CardView';
-import { tsNames } from './TschauSeppTable';
 
-export interface TSSetupValue { style: DeckStyle; config: TSConfig }
-const num = (v: string, min: number) => { const n = Number(v); return Number.isFinite(n) && n >= min ? Math.round(n) : min; };
-
-export function TschauSeppSetup({ value, onChange, onStart, onBack }: { value: TSSetupValue; onChange: (v: TSSetupValue) => void; onStart: () => void; onBack: () => void }) {
+export function TschauSeppSetup({ value, onChange, onStart, onBack }: SetupProps<TSConfig>) {
   const { style, config } = value;
   const set = (c: Partial<TSConfig>) => {
     const n = { ...config, ...c };
     if (n.players === 5 && n.cards === 7) n.cards = 6;
     onChange({ style, config: n });
   };
-  const level = (i: number, l: AiLevel) => { const a = [...config.aiLevel]; a[i] = l; set({ aiLevel: a }); };
-  const names = tsNames(config.players);
+  const names = seatNames(config.players);
   const U = style === 'de' ? 'Under' : 'Bube';
   return (
     <div className="setup">
       <button className="link" onClick={onBack}>← Jassarten</button>
       <h2>Tschau Sepp</h2>
-      <section>
-        <h3>Karten</h3>
-        <div className="seg">
-          {(['de', 'fr'] as DeckStyle[]).map((s) => (
-            <button key={s} className={style === s ? 'on' : ''} onClick={() => onChange({ style: s, config })}>
-              <CardView card={{ suit: 'R', rank: 11 }} style={s} width={40} />{s === 'de' ? 'Deutsch' : 'Französisch'}
-            </button>
-          ))}
-        </div>
-        <DeArtPicker style={style} />
-        <PlayerNamesEditor many />
-      </section>
+      <CardsSection style={style} onStyle={(s) => onChange({ style: s, config })} sample={() => ({ suit: 'R', rank: 11 })} manyNames />
       <section>
         <h3>Spieler</h3>
         <div className="seg small">
@@ -46,14 +27,7 @@ export function TschauSeppSetup({ value, onChange, onStart, onBack }: { value: T
             {([5, 6, 7] as const).map((c) => <button key={c} disabled={config.players === 5 && c === 7} className={config.cards === c ? 'on' : ''} onClick={() => set({ cards: c })}>{c}</button>)}
           </div>
         </div>
-        {names.slice(1).map((label, i) => (
-          <div className="row" key={label}>
-            <span>{label}</span>
-            <div className="seg small">
-              {([1, 2, 3] as AiLevel[]).map((l) => <button key={l} className={(config.aiLevel[i] ?? 2) === l ? 'on' : ''} onClick={() => level(i, l)}>{LEVEL_NAMES[l]}</button>)}
-            </div>
-          </div>
-        ))}
+        <LevelRows rows={names.slice(1).map((label, i) => [label, i])} levels={config.aiLevel} onChange={(aiLevel) => set({ aiLevel })} />
       </section>
       <section>
         <h3>Wertung</h3>
@@ -63,7 +37,7 @@ export function TschauSeppSetup({ value, onChange, onStart, onBack }: { value: T
         </div>
         {config.mode === 'points' ? (
           <>
-            <div className="row"><span>Verloren ab</span><input className="num" type="number" min={20} max={1000} value={config.loseAt} onChange={(e) => set({ loseAt: num(e.target.value, 20) })} /></div>
+            <div className="row"><span>Verloren ab</span><input className="num" type="number" min={20} max={1000} value={config.loseAt} onChange={(e) => set({ loseAt: intInput(e.target.value, 20) })} /></div>
             <p className="muted">Restkarten zählen: Ass 11, König 4, Ober 3, {U} 20, Banner/10 10, übrige Augenwert.</p>
           </>
         ) : <p className="muted">Eine Runde ohne Punkte: wer fertig ist, ist raus, gespielt wird bis der Verlierer feststeht.</p>}

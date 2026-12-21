@@ -22,11 +22,6 @@ export const RANK_NAMES: Record<DeckStyle, Record<Rank, string>> = {
   fr: { 6: '6', 7: '7', 8: '8', 9: '9', 10: '10', 11: 'Bube', 12: 'Dame', 13: 'König', 14: 'Ass' },
 };
 
-export const RANK_SHORT: Record<DeckStyle, Record<Rank, string>> = {
-  de: { 6: '6', 7: '7', 8: '8', 9: '9', 10: 'B', 11: 'U', 12: 'O', 13: 'K', 14: 'A' },
-  fr: { 6: '6', 7: '7', 8: '8', 9: '9', 10: '10', 11: 'B', 12: 'D', 13: 'K', 14: 'A' },
-};
-
 export function cardId(c: Card): string {
   return `${c.suit}${c.rank}`;
 }

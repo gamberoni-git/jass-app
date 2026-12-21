@@ -1,69 +1,37 @@
-import { named } from '../../ui/playerNames';
-import { useGameState, useIsResumed } from '../../ui/session';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useGameState } from '../../ui/session';
+import { seatNames, seatPositions, shortSeatName } from '../../ui/seats';
+import { useEventBubbles } from '../../ui/useBubbles';
+import { useEffect, useMemo, useState } from 'react';
 import type { Card, DeckStyle } from '../../core/cards';
 import { sameCard } from '../../core/cards';
 import type { AiLevel } from '../schieber/state';
 import type { Play } from '../schieber/rules';
 import { LEVEL_NAMES } from '../schieber/labels';
 import { ModeBadge } from '../schieber/SchieberTable';
-import { POS, TableBody } from '../../ui/TableBody';
+import { TableBody } from '../../ui/TableBody';
 import { CardView } from '../../ui/CardView';
 import type { Bid, ChConfig, ChGame, ChPlay } from './state';
 import { activeSeats, chActor, chLegal, exchanger, legalBids, newCh, nextChRound, sixHolder } from './state';
 import type { ChAction } from './ai';
 import { aiChAction, applyCh } from './ai';
 
-export function chNames(p: number): string[] {
-  switch (p) {
-    case 2: return named(['Du', 'Gegenüber']);
-    case 3: return named(['Du', 'Rechts', 'Links']);
-    case 5: return named(['Du', 'Rechts', 'Oben rechts', 'Oben links', 'Links']);
-    case 6: return named(['Du', 'Rechts', 'Oben rechts', 'Gegenüber', 'Oben links', 'Links']);
-    case 7: return named(['Du', 'Rechts', 'Oben rechts', 'Oben Mitte rechts', 'Oben Mitte links', 'Oben links', 'Links']);
-    default: return named(['Du', 'Rechts', 'Gegenüber', 'Links']);
-  }
-}
-function positionsFor(p: number): string[] {
-  switch (p) {
-    case 2: return ['bottom', 'top'];
-    case 3: return ['bottom', 'right', 'left'];
-    case 5: return ['bottom', 'right', 'topright', 'topleft', 'left'];
-    case 6: return ['bottom', 'right', 'topright', 'top', 'topleft', 'left'];
-    case 7: return ['bottom', 'right', 'topright', 'tmr', 'tml', 'topleft', 'left'];
-    default: return POS;
-  }
-}
-const SHORT: Record<string, string> = { 'Oben Mitte rechts': 'Mitte re.', 'Oben Mitte links': 'Mitte li.' };
 const BID_TXT: Record<Bid, string> = { chratze: 'Chratze', mitgo: 'Mitgo', weg: 'Weg' };
 
 export function ChratzeTable({ config, style, onExit }: { config: ChConfig; style: DeckStyle; onExit: () => void }) {
   const [g, setG] = useGameState<ChGame>(config, style, () => newCh(config));
   const [pause, setPause] = useState<ChPlay[] | null>(null);
-  const [bubbles, setBubbles] = useState<Record<number, string>>({});
+  const { bubbles, later, clearBubbles } = useEventBubbles(g, 1700);
   const [sel, setSel] = useState<Card[]>([]);
   const [showBoard, setShowBoard] = useState(false);
-  const timers = useRef<number[]>([]);
-  const seenEv = useRef(useIsResumed() ? g.evId : 0);
   const n = config.players;
-  const NAMES = chNames(n);
+  const NAMES = seatNames(n);
   const level = (seat: number) => (config.aiLevel[seat - 1] ?? 2) as AiLevel;
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
-
-  useEffect(() => {
-    for (const e of g.events) {
-      if (e.id <= seenEv.current) continue;
-      setBubbles((b) => ({ ...b, [e.seat]: e.text }));
-      timers.current.push(window.setTimeout(() => setBubbles((b) => { const x = { ...b }; if (x[e.seat] === e.text) delete x[e.seat]; return x; }), 1700));
-    }
-    seenEv.current = g.evId;
-  }, [g]);
 
   const act = (game: ChGame, a: ChAction) => {
     const ng = applyCh(game, a);
     if (a.kind === 'play' && game.trick.length > 0 && ng.trick.length === 0) {
       setPause([...game.trick, { seat: game.turn, card: a.card }]);
-      timers.current.push(window.setTimeout(() => setPause(null), 1300));
+      later(() => setPause(null), 1300);
     }
     setG(ng);
     setSel([]);
@@ -120,7 +88,7 @@ export function ChratzeTable({ config, style, onExit }: { config: ChConfig; styl
 
       <TableBody
         style={style}
-        positions={positionsFor(n)}
+        positions={seatPositions(n)}
         handSizes={g.hands.map((h, s) => (g.phase === 'play' && !active.includes(s) ? 0 : h.length))}
         myHand={g.phase === 'play' && !active.includes(0) ? [] : hand}
         legal={legal}
@@ -134,7 +102,7 @@ export function ChratzeTable({ config, style, onExit }: { config: ChConfig; styl
         selected={sel}
         seatLabel={(s) => (
           <>
-            {SHORT[NAMES[s]] ?? NAMES[s]} <small>{LEVEL_NAMES[level(s)]}</small>
+            {shortSeatName(NAMES[s])} <small>{LEVEL_NAMES[level(s)]}</small>
             {g.bids[s] && <span className={`chip ${g.bids[s] === 'chratze' ? 'weis' : 'light'}`}>{BID_TXT[g.bids[s]!]}</span>}
             {g.phase === 'play' && active.includes(s) && <span className="chip light">{g.tricks[s]} St.</span>}
             <span className="chip light">{g.marks[s]}</span>
@@ -167,7 +135,7 @@ export function ChratzeTable({ config, style, onExit }: { config: ChConfig; styl
               <thead><tr><th></th><th>Ansage</th><th>Stiche</th><th>+/−</th><th>Total</th></tr></thead>
               <tbody>
                 {NAMES.map((nm, s) => (
-                  <tr key={nm}><td>{SHORT[nm] ?? nm}</td><td>{last.bids[s] ? BID_TXT[last.bids[s]!] : ''}</td><td>{last.bids[s] === 'weg' ? '' : last.tricks[s]}</td><td>{last.delta[s] > 0 ? `+${last.delta[s]}` : last.delta[s] || ''}</td><td>{g.marks[s]}</td></tr>
+                  <tr key={nm}><td>{shortSeatName(nm)}</td><td>{last.bids[s] ? BID_TXT[last.bids[s]!] : ''}</td><td>{last.bids[s] === 'weg' ? '' : last.tricks[s]}</td><td>{last.delta[s] > 0 ? `+${last.delta[s]}` : last.delta[s] || ''}</td><td>{g.marks[s]}</td></tr>
                 ))}
               </tbody>
             </table>
@@ -176,7 +144,7 @@ export function ChratzeTable({ config, style, onExit }: { config: ChConfig; styl
               <button className="primary" onClick={() => setG(nextChRound(g))}>Nächste Runde</button>
             ) : (
               <>
-                <button className="primary" onClick={() => { setG(newCh(config)); setBubbles({}); seenEv.current = 0; }}>Neue Partie</button>
+                <button className="primary" onClick={() => { setG(newCh(config)); clearBubbles(); }}>Neue Partie</button>
                 <button className="secondary" onClick={onExit}>Zurück zum Menü</button>
               </>
             )}
@@ -189,7 +157,7 @@ export function ChratzeTable({ config, style, onExit }: { config: ChConfig; styl
           <div className="panel">
             <h3>Tafel</h3>
             <table className="result small">
-              <thead><tr><th>#</th>{NAMES.map((nm) => <th key={nm}>{SHORT[nm] ?? nm}</th>)}</tr></thead>
+              <thead><tr><th>#</th>{NAMES.map((nm) => <th key={nm}>{shortSeatName(nm)}</th>)}</tr></thead>
               <tbody>
                 {g.results.map((r, i) => <tr key={i}><td>{i + 1}</td>{r.delta.map((v, j) => <td key={j}>{j === r.chratzer ? '★' : ''}{v || ''}</td>)}</tr>)}
                 <tr className="sum"><td>Total</td>{g.marks.map((v, j) => <td key={j}>{v}</td>)}</tr>

@@ -6,7 +6,8 @@
  * Points: remaining cards (Ass 11, K 4, O 3, U 20, 10 10, rest pips); reaching the limit (200) loses.
  */
 import type { Card, Suit } from '../../core/cards';
-import { fullDeck, sameCard, shuffle, SUITS } from '../../core/cards';
+import { cardId, fullDeck, sameCard, shuffle, SUITS } from '../../core/cards';
+import { emit, type SeatEvent } from '../../core/events';
 import type { AiLevel } from '../schieber/state';
 
 export interface TSConfig {
@@ -45,7 +46,6 @@ export function tsCardPoints(c: Card): number {
 export const handPoints = (h: Card[]) => h.reduce((s, c) => s + tsCardPoints(c), 0);
 
 export type TSPhase = 'play' | 'wish' | 'swap' | 'handEnd' | 'gameOver';
-export interface TSEvent { seat: number; text: string; id: number }
 
 export interface TSResult { winner: number; points: number[] /* by seat */; order: number[] }
 
@@ -67,15 +67,13 @@ export interface TSGame {
   scores: number[];
   results: TSResult[];
   finished: number[]; // game over: ranking (best first)
-  events: TSEvent[];
+  events: SeatEvent[];
   evId: number;
   /** cards whose holder is publicly known (swap): idx -> seat */
   known: Record<string, number>;
   /** suits a player is known not to hold (drew while that suit was required) */
   voids: Suit[][];
 }
-
-const key = (c: Card) => `${c.suit}${c.rank}`;
 
 export function newTS(config: TSConfig, rng: () => number = Math.random): TSGame {
   const P = config.players;
@@ -133,11 +131,6 @@ export function tsLegal(g: TSGame): Card[] {
   return hand.filter((c) => isLegal(g, c));
 }
 
-function emit(g: TSGame, seat: number, text: string) {
-  g.evId++;
-  g.events = [...g.events.slice(-20), { seat, text, id: g.evId }];
-}
-
 function drawCards(g: TSGame, seat: number, n: number, rng: () => number): Card[] {
   const got: Card[] = [];
   for (let i = 0; i < n; i++) {
@@ -146,7 +139,7 @@ function drawCards(g: TSGame, seat: number, n: number, rng: () => number): Card[
       const top = g.discard[g.discard.length - 1];
       g.stock = shuffle(g.discard.slice(0, -1), rng);
       g.discard = [top];
-      for (const c of g.stock) delete g.known[key(c)];
+      for (const c of g.stock) delete g.known[cardId(c)];
     }
     const c = g.stock.pop()!;
     got.push(c);
@@ -190,7 +183,7 @@ export function tsPlay(g0: TSGame, card: Card, said: boolean, rng: () => number 
   const me = g.turn;
   g.hands = g.hands.map((h, s) => (s === me ? h.filter((c) => !sameCard(c, card)) : h));
   g.discard = [...g.discard, card];
-  delete g.known[key(card)];
+  delete g.known[cardId(card)];
   g.wish = null;
   g.aceSuit = null;
   g.drawn = null;
@@ -245,7 +238,7 @@ export function tsSwap(g0: TSGame, target: number | null, give: Card | null, rng
       if (s === target) return [...h.filter((c) => !sameCard(c, take)), give];
       return h;
     });
-    g.known[key(give)] = target;
+    g.known[cardId(give)] = target;
     g.voids = g.voids.map((v, s) => (s === target ? v.filter((x) => x !== give.suit) : v));
     emit(g, me, 'Tauscht eine Karte');
   }
@@ -284,8 +277,6 @@ export function tsPass(g0: TSGame): TSGame {
   endTurn(g);
   return g;
 }
-
-export const needsCall = (g: TSGame, seat: number) => g.hands[seat].length <= 2;
 
 /** Best wish for a hand: most frequent non-Under suit. */
 export function bestSuit(hand: Card[]): Suit {

@@ -1,37 +1,17 @@
-import { named } from '../../ui/playerNames';
-import { useGameState, useIsResumed } from '../../ui/session';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useGameState } from '../../ui/session';
+import { seatNames, seatPositions, shortSeatName } from '../../ui/seats';
+import { useEventBubbles } from '../../ui/useBubbles';
+import { useEffect, useMemo, useState } from 'react';
 import type { Card, DeckStyle } from '../../core/cards';
 import { sameCard } from '../../core/cards';
 import type { AiLevel } from '../schieber/state';
 import { LEVEL_NAMES } from '../schieber/labels';
-import { POS, TableBody } from '../../ui/TableBody';
+import { TableBody } from '../../ui/TableBody';
 import { CardView } from '../../ui/CardView';
 import type { HoseConfig, HoseGame } from './state';
 import { canKnock, handValue, hoseActor, hoseDealer, hoseKnock, hoseSwap, hoseSwapAll, newHose, nextHoseRound } from './state';
 import { aiHoseAction, applyHose } from './ai';
 
-export function hoseNames(p: number): string[] {
-  switch (p) {
-    case 2: return named(['Du', 'Gegenüber']);
-    case 3: return named(['Du', 'Rechts', 'Links']);
-    case 5: return named(['Du', 'Rechts', 'Oben rechts', 'Oben links', 'Links']);
-    case 6: return named(['Du', 'Rechts', 'Oben rechts', 'Gegenüber', 'Oben links', 'Links']);
-    case 7: return named(['Du', 'Rechts', 'Oben rechts', 'Oben Mitte rechts', 'Oben Mitte links', 'Oben links', 'Links']);
-    default: return named(['Du', 'Rechts', 'Gegenüber', 'Links']);
-  }
-}
-function positionsFor(p: number): string[] {
-  switch (p) {
-    case 2: return ['bottom', 'top'];
-    case 3: return ['bottom', 'right', 'left'];
-    case 5: return ['bottom', 'right', 'topright', 'topleft', 'left'];
-    case 6: return ['bottom', 'right', 'topright', 'top', 'topleft', 'left'];
-    case 7: return ['bottom', 'right', 'topright', 'tmr', 'tml', 'topleft', 'left'];
-    default: return POS;
-  }
-}
-const SHORT: Record<string, string> = { 'Oben Mitte rechts': 'Mitte re.', 'Oben Mitte links': 'Mitte li.' };
 const fmt = (v: number) => (v === 30.5 ? '30½' : String(v));
 
 function simulateRest(g0: HoseGame, level: (s: number) => AiLevel): HoseGame {
@@ -46,25 +26,13 @@ function simulateRest(g0: HoseGame, level: (s: number) => AiLevel): HoseGame {
 
 export function HoseTable({ config, style, onExit }: { config: HoseConfig; style: DeckStyle; onExit: () => void }) {
   const [g, setG] = useGameState<HoseGame>(config, style, () => newHose(config));
-  const [bubbles, setBubbles] = useState<Record<number, string>>({});
+  const { bubbles, clearBubbles } = useEventBubbles(g, 1600);
   const [handSel, setHandSel] = useState<Card | null>(null);
   const [midSel, setMidSel] = useState<Card | null>(null);
   const [watching, setWatching] = useState(false);
-  const timers = useRef<number[]>([]);
-  const seenEv = useRef(useIsResumed() ? g.evId : 0);
   const n = config.players;
-  const NAMES = hoseNames(n);
+  const NAMES = seatNames(n);
   const level = (seat: number) => (config.aiLevel[seat - 1] ?? 2) as AiLevel;
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
-
-  useEffect(() => {
-    for (const e of g.events) {
-      if (e.id <= seenEv.current) continue;
-      setBubbles((b) => ({ ...b, [e.seat]: e.text }));
-      timers.current.push(window.setTimeout(() => setBubbles((b) => { const x = { ...b }; if (x[e.seat] === e.text) delete x[e.seat]; return x; }), 1600));
-    }
-    seenEv.current = g.evId;
-  }, [g]);
 
   const meOut = g.out.includes(0) && g.phase !== 'gameOver';
   const running = g.phase === 'play' || g.phase === 'dealer';
@@ -124,7 +92,7 @@ export function HoseTable({ config, style, onExit }: { config: HoseConfig; style
       <TableBody
         layout="center"
         style={style}
-        positions={positionsFor(n)}
+        positions={seatPositions(n)}
         handSizes={g.hands.map((h) => h.length)}
         myHand={hand}
         legal={legal}
@@ -138,7 +106,7 @@ export function HoseTable({ config, style, onExit }: { config: HoseConfig; style
         selected={handSel ? [handSel] : []}
         seatLabel={(s) => (
           <>
-            {SHORT[NAMES[s]] ?? NAMES[s]} <small>{LEVEL_NAMES[level(s)]}</small>
+            {shortSeatName(NAMES[s])} <small>{LEVEL_NAMES[level(s)]}</small>
             {lifeChip(s)}
             {g.dealer === s && <span className="chip light">Geber</span>}
           </>
@@ -183,7 +151,7 @@ export function HoseTable({ config, style, onExit }: { config: HoseConfig; style
               <thead><tr><th></th><th>Karten</th><th>Wert</th><th></th></tr></thead>
               <tbody>
                 {NAMES.map((nm, s) => last.hands[s].length > 0 && (
-                  <tr key={nm}><td>{SHORT[nm] ?? nm}</td><td className="ts-rest">{last.hands[s].map((c, i) => <CardView key={i} card={c} style={style} width={24} />)}</td><td>{fmt(last.values[s])}</td>
+                  <tr key={nm}><td>{shortSeatName(nm)}</td><td className="ts-rest">{last.hands[s].map((c, i) => <CardView key={i} card={c} style={style} width={24} />)}</td><td>{fmt(last.values[s])}</td>
                     <td>{last.eliminated.includes(s) ? 'raus' : last.pay[s] ? `−${last.pay[s]}` : ''}</td></tr>
                 ))}
               </tbody>
@@ -191,7 +159,7 @@ export function HoseTable({ config, style, onExit }: { config: HoseConfig; style
             {g.phase === 'gameOver' ? (
               <>
                 <p className="muted">Reihenfolge: {g.finished.map((s) => NAMES[s]).join(', ')}</p>
-                <button className="primary" onClick={() => { setG(newHose(config)); setBubbles({}); seenEv.current = 0; setWatching(false); }}>Neue Partie</button>
+                <button className="primary" onClick={() => { setG(newHose(config)); clearBubbles(); setWatching(false); }}>Neue Partie</button>
                 <button className="secondary" onClick={onExit}>Zurück zum Menü</button>
               </>
             ) : <button className="primary" onClick={() => setG(nextHoseRound(g))}>Nächste Runde</button>}

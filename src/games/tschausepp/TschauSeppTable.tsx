@@ -1,33 +1,17 @@
-import { named } from '../../ui/playerNames';
-import { useGameState, useIsResumed } from '../../ui/session';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useGameState } from '../../ui/session';
+import { seatNames, seatPositions } from '../../ui/seats';
+import { useEventBubbles } from '../../ui/useBubbles';
+import { useEffect, useMemo, useState } from 'react';
 import type { Card, DeckStyle, Suit } from '../../core/cards';
 import { SUIT_NAMES, SUITS } from '../../core/cards';
 import type { AiLevel } from '../schieber/state';
 import { LEVEL_NAMES } from '../schieber/labels';
-import { POS, TableBody } from '../../ui/TableBody';
+import { TableBody } from '../../ui/TableBody';
 import { CardView } from '../../ui/CardView';
 import { SuitIcon } from '../../ui/SuitIcon';
 import type { TSConfig, TSGame } from './state';
 import { handPoints, inRound, newTS, nextTSHand, topCard, tsDraw, tsLegal, tsPass, tsPlay, tsSwap, tsWish } from './state';
 import { aiTSAction, applyAction } from './ai';
-
-export function tsNames(p: number): string[] {
-  switch (p) {
-    case 2: return named(['Du', 'Gegenüber']);
-    case 3: return named(['Du', 'Rechts', 'Links']);
-    case 5: return named(['Du', 'Rechts', 'Oben rechts', 'Oben links', 'Links']);
-    default: return named(['Du', 'Rechts', 'Gegenüber', 'Links']);
-  }
-}
-function positionsFor(p: number): string[] {
-  switch (p) {
-    case 2: return ['bottom', 'top'];
-    case 3: return ['bottom', 'right', 'left'];
-    case 5: return ['bottom', 'right', 'topright', 'topleft', 'left'];
-    default: return POS;
-  }
-}
 
 function simulateRest(g0: TSGame, level: (s: number) => AiLevel): TSGame {
   let g = g0;
@@ -38,29 +22,15 @@ function simulateRest(g0: TSGame, level: (s: number) => AiLevel): TSGame {
 
 export function TschauSeppTable({ config, style, onExit }: { config: TSConfig; style: DeckStyle; onExit: () => void }) {
   const [g, setG] = useGameState<TSGame>(config, style, () => newTS(config));
-  const [bubbles, setBubbles] = useState<Record<number, string>>({});
   const [said, setSaid] = useState(false);
   const [swapTarget, setSwapTarget] = useState<number | null>(null);
   const [swapGive, setSwapGive] = useState<Card | null>(null);
   const [showBoard, setShowBoard] = useState(false);
-  const timers = useRef<number[]>([]);
-  const seenEv = useRef(useIsResumed() ? g.evId : 0);
   const P = config.players;
-  const NAMES = tsNames(P);
+  const NAMES = seatNames(P);
   const level = (seat: number) => (config.aiLevel[seat - 1] ?? 2) as AiLevel;
   const SN = SUIT_NAMES[style];
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
-
-  // speech bubbles from game events
-  useEffect(() => {
-    for (const e of g.events) {
-      if (e.id <= seenEv.current) continue;
-      const text = e.text.startsWith('wish:') ? `Wunsch: ${SN[e.text.slice(5) as Suit]}` : e.text;
-      setBubbles((b) => ({ ...b, [e.seat]: text }));
-      timers.current.push(window.setTimeout(() => setBubbles((b) => { const n = { ...b }; if (n[e.seat] === text) delete n[e.seat]; return n; }), 1800));
-    }
-    seenEv.current = g.evId;
-  }, [g, SN]);
+  const { bubbles, clearBubbles } = useEventBubbles(g, 1800, (t) => (t.startsWith('wish:') ? `Wunsch: ${SN[t.slice(5) as Suit]}` : t));
 
   const meOut = g.out.includes(0) && g.phase !== 'handEnd' && g.phase !== 'gameOver';
   const running = g.phase === 'play' || g.phase === 'wish' || g.phase === 'swap';
@@ -122,7 +92,7 @@ export function TschauSeppTable({ config, style, onExit }: { config: TSConfig; s
       <TableBody
         layout="center"
         style={style}
-        positions={positionsFor(P)}
+        positions={seatPositions(P)}
         handSizes={g.hands.map((h) => Math.min(h.length, 12))}
         myHand={myHand}
         legal={legal}
@@ -223,7 +193,7 @@ export function TschauSeppTable({ config, style, onExit }: { config: TSConfig; s
               <button className="primary" onClick={() => setG(nextTSHand(g))}>Nächste Runde</button>
             ) : (
               <>
-                <button className="primary" onClick={() => { setG(newTS(config)); setBubbles({}); seenEv.current = 0; }}>Neue Partie</button>
+                <button className="primary" onClick={() => { setG(newTS(config)); clearBubbles(); }}>Neue Partie</button>
                 <button className="secondary" onClick={onExit}>Zurück zum Menü</button>
               </>
             )}

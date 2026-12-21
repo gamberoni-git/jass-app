@@ -1,50 +1,27 @@
-import { named } from '../../ui/playerNames';
 import { useGameState } from '../../ui/session';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { seatNames, seatPositions } from '../../ui/seats';
+import { useBubbles } from '../../ui/useBubbles';
+import { useEffect, useMemo, useState } from 'react';
 import type { Card, DeckStyle } from '../../core/cards';
 import { SUIT_NAMES } from '../../core/cards';
 import type { Play } from '../schieber/rules';
 import type { CompletedTrick } from '../schieber/state';
 import { LEVEL_NAMES } from '../schieber/labels';
 import { ModeBadge } from '../schieber/SchieberTable';
-import { POS, TableBody } from '../../ui/TableBody';
+import { TableBody } from '../../ui/TableBody';
 import type { MolotowConfig, MolotowGame } from './state';
 import { molotowLegal, newMolotow, nextMolotowHand, playMolotowCard, roundPoints, trumpOf } from './state';
 import { aiMolotowCard } from './ai';
 
-export function molotowNames(p: number): string[] {
-  switch (p) {
-    case 3: return named(['Du', 'Rechts', 'Links']);
-    case 5: return named(['Du', 'Rechts', 'Oben rechts', 'Oben links', 'Links']);
-    case 6: return named(['Du', 'Rechts', 'Oben rechts', 'Gegenüber', 'Oben links', 'Links']);
-    default: return named(['Du', 'Rechts', 'Gegenüber', 'Links']);
-  }
-}
-function positionsFor(p: number): string[] {
-  switch (p) {
-    case 3: return ['bottom', 'right', 'left'];
-    case 5: return ['bottom', 'right', 'topright', 'topleft', 'left'];
-    case 6: return ['bottom', 'right', 'topright', 'top', 'topleft', 'left'];
-    default: return POS;
-  }
-}
-
 export function MolotowTable({ config, style, onExit }: { config: MolotowConfig; style: DeckStyle; onExit: () => void }) {
   const [g, setG] = useGameState<MolotowGame>(config, style, () => newMolotow(config));
   const [pause, setPause] = useState<CompletedTrick | null>(null);
-  const [bubbles, setBubbles] = useState<Record<number, string>>({});
+  const { bubbles, bubble, later, clearBubbles } = useBubbles();
   const [showLast, setShowLast] = useState(false);
   const [showBoard, setShowBoard] = useState(false);
-  const timers = useRef<number[]>([]);
   const P = config.players;
-  const NAMES = molotowNames(P);
+  const NAMES = seatNames(P);
   const level = (seat: number) => config.aiLevel[seat - 1] ?? 2;
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
-
-  const bubble = (seat: number, text: string, ms = 2200) => {
-    setBubbles((b) => ({ ...b, [seat]: text }));
-    timers.current.push(window.setTimeout(() => setBubbles((b) => { const n = { ...b }; if (n[seat] === text) delete n[seat]; return n; }), ms));
-  };
 
   // announce weis (minus) at the start of a round
   useEffect(() => {
@@ -58,10 +35,10 @@ export function MolotowTable({ config, style, onExit }: { config: MolotowConfig;
     const before = game.hs.tricks.length;
     const ng = playMolotowCard(game, c);
     if (ng.trumpSetter !== null && game.trumpSetter === null) bubble(ng.trumpSetter, `Trumpf: ${SUIT_NAMES[style][trumpOf(ng.hs)!]}`, 2600);
-    if (ng.stoeckPlayer !== null && game.stoeckPlayer === null) timers.current.push(window.setTimeout(() => bubble(ng.stoeckPlayer!, 'Stöck −20'), 1400));
+    if (ng.stoeckPlayer !== null && game.stoeckPlayer === null) later(() => bubble(ng.stoeckPlayer!, 'Stöck −20'), 1400);
     if (ng.hs.tricks.length > before) {
       setPause(ng.lastTrick);
-      timers.current.push(window.setTimeout(() => setPause(null), 1300));
+      later(() => setPause(null), 1300);
     }
     setG(ng);
   };
@@ -97,7 +74,7 @@ export function MolotowTable({ config, style, onExit }: { config: MolotowConfig;
 
       <TableBody
         style={style}
-        positions={positionsFor(P)}
+        positions={seatPositions(P)}
         handSizes={hs.hands.map((h) => h.length)}
         myHand={hs.hands[0]}
         legal={legal}
@@ -141,7 +118,7 @@ export function MolotowTable({ config, style, onExit }: { config: MolotowConfig;
               <button className="primary" onClick={() => setG(nextMolotowHand(g))}>Nächste Runde</button>
             ) : (
               <>
-                <button className="primary" onClick={() => { setG(newMolotow(config)); setBubbles({}); }}>Neue Partie</button>
+                <button className="primary" onClick={() => { setG(newMolotow(config)); clearBubbles(); }}>Neue Partie</button>
                 <button className="secondary" onClick={onExit}>Zurück zum Menü</button>
               </>
             )}

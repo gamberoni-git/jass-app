@@ -7,7 +7,6 @@
  */
 import type { Card, Suit } from '../../core/cards';
 import { fullDeck, sameCard, shuffle } from '../../core/cards';
-import type { Mode } from '../schieber/rules';
 import { findWeis, idx36, legalCards } from '../schieber/rules';
 import type { AiLevel, CompletedTrick, HandState } from '../schieber/state';
 import { applyPlay, cloneHandState, effMode, handOver, newHandState, sortHand } from '../schieber/state';
@@ -208,6 +207,3 @@ export function playMolotowCard(g0: MolotowGame, card: Card): MolotowGame {
   return g;
 }
 
-export function modeOf(g: MolotowGame): Mode {
-  return g.hs.mode;
-}

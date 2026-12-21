@@ -1,31 +1,17 @@
-import { named } from '../../ui/playerNames';
 import { useGameState } from '../../ui/session';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { seatNames, seatPositions } from '../../ui/seats';
+import { useBubbles } from '../../ui/useBubbles';
+import { useEffect, useMemo, useState } from 'react';
 import type { Card, DeckStyle } from '../../core/cards';
 import type { Play } from '../schieber/rules';
 import type { CompletedTrick } from '../schieber/state';
 import { LEVEL_NAMES } from '../schieber/labels';
 import { ModeBadge } from '../schieber/SchieberTable';
-import { POS, TableBody } from '../../ui/TableBody';
+import { TableBody } from '../../ui/TableBody';
 import { SuitIcon } from '../../ui/SuitIcon';
 import type { SchellenConfig, SchellenGame } from './state';
 import { aliveSeats, newSchellen, nextSchellenHand, playSchellenCard, schellenLegal, schellenOf } from './state';
 import { aiSchellenCard } from './ai';
-
-export function schellenNames(p: number): string[] {
-  switch (p) {
-    case 3: return named(['Du', 'Rechts', 'Links']);
-    case 5: return named(['Du', 'Rechts', 'Oben rechts', 'Oben links', 'Links']);
-    default: return named(['Du', 'Rechts', 'Gegenüber', 'Links']);
-  }
-}
-function positionsFor(p: number): string[] {
-  switch (p) {
-    case 3: return ['bottom', 'right', 'left'];
-    case 5: return ['bottom', 'right', 'topright', 'topleft', 'left'];
-    default: return POS;
-  }
-}
 
 function simulateRest(g0: SchellenGame): SchellenGame {
   let g = g0;
@@ -41,30 +27,23 @@ export function SchellenTable({ config: cfg0, style, onExit }: { config: Schelle
   const config = useMemo(() => ({ ...cfg0, penalty: style === 'fr' ? 'R' as const : 'S' as const }), [cfg0, style]);
   const [g, setG] = useGameState<SchellenGame>(cfg0, style, () => newSchellen(config));
   const [pause, setPause] = useState<CompletedTrick | null>(null);
-  const [bubbles, setBubbles] = useState<Record<number, string>>({});
+  const { bubbles, bubble, later, clearBubbles } = useBubbles();
   const [showLast, setShowLast] = useState(false);
   const [showBoard, setShowBoard] = useState(false);
   const [watching, setWatching] = useState(false);
-  const timers = useRef<number[]>([]);
   const P = config.players;
-  const NAMES = schellenNames(P);
+  const NAMES = seatNames(P);
   const strich = config.endBy === 'striche';
   const S1 = style === 'de' ? 'Schelle' : 'Herz';
   const SN = style === 'de' ? 'Schellen' : 'Herz';
   const level = (seat: number) => config.aiLevel[seat - 1] ?? 2;
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
-
-  const bubble = (seat: number, text: string, ms = 2200) => {
-    setBubbles((b) => ({ ...b, [seat]: text }));
-    timers.current.push(window.setTimeout(() => setBubbles((b) => { const n = { ...b }; if (n[seat] === text) delete n[seat]; return n; }), ms));
-  };
 
   const doPlay = (game: SchellenGame, c: Card) => {
     const before = game.hs.tricks.length;
     const ng = playSchellenCard(game, c);
     if (ng.hs.tricks.length > before) {
       setPause(ng.lastTrick);
-      timers.current.push(window.setTimeout(() => setPause(null), 1300));
+      later(() => setPause(null), 1300);
       const r = ng.results.length > game.results.length ? ng.results[ng.results.length - 1] : null;
       if (r && r.turi !== null) bubble(r.turi, 'Turi!', 3000);
     }
@@ -119,7 +98,7 @@ export function SchellenTable({ config: cfg0, style, onExit }: { config: Schelle
 
       <TableBody
         style={style}
-        positions={positionsFor(P)}
+        positions={seatPositions(P)}
         handSizes={Array.from({ length: P }, (_, s) => { const l = g.active.indexOf(s); return l >= 0 && g.phase === 'play' ? hs.hands[l].length : 0; })}
         myHand={meIdx >= 0 ? hs.hands[meIdx] : []}
         legal={legal}
@@ -175,7 +154,7 @@ export function SchellenTable({ config: cfg0, style, onExit }: { config: Schelle
               <button className="primary" onClick={() => setG(nextSchellenHand(g))}>Nächste Runde</button>
             ) : (
               <>
-                <button className="primary" onClick={() => { setG(newSchellen(config)); setBubbles({}); setWatching(false); }}>Neue Partie</button>
+                <button className="primary" onClick={() => { setG(newSchellen(config)); clearBubbles(); setWatching(false); }}>Neue Partie</button>
                 <button className="secondary" onClick={onExit}>Zurück zum Menü</button>
               </>
             )}

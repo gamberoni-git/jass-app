@@ -6,7 +6,8 @@
  * without stake you "schwimmst", lowest again = out. Last one in wins.
  */
 import type { Card, Suit } from '../../core/cards';
-import { fullDeck, sameCard, shuffle, SUITS } from '../../core/cards';
+import { cardId, fullDeck, sameCard, shuffle, SUITS } from '../../core/cards';
+import { emit, type SeatEvent } from '../../core/events';
 import type { AiLevel } from '../schieber/state';
 
 export interface HoseConfig {
@@ -50,7 +51,6 @@ export function bestSuit(h: Card[]): Suit {
 }
 
 export type HosePhase = 'dealer' | 'play' | 'roundEnd' | 'gameOver';
-export interface HoseEvent { seat: number; text: string; id: number }
 export interface HoseResult {
   hands: Card[][];
   values: number[];
@@ -79,11 +79,10 @@ export interface HoseGame {
   results: HoseResult[];
   finished: number[]; // ranking at game end
   known: Record<string, number>; // cards publicly known to be in a hand (taken from the middle)
-  events: HoseEvent[];
+  events: SeatEvent[];
   evId: number;
 }
 
-const key = (c: Card) => `${c.suit}${c.rank}`;
 export const aliveSeats = (g: Pick<HoseGame, 'config' | 'out'>) => Array.from({ length: g.config.players }, (_, s) => s).filter((s) => !g.out.includes(s));
 
 function nextAlive(g: HoseGame, from: number): number {
@@ -91,8 +90,6 @@ function nextAlive(g: HoseGame, from: number): number {
   for (let i = 1; i <= n; i++) { const s = (from + i) % n; if (!g.out.includes(s)) return s; }
   return from;
 }
-
-function emit(g: HoseGame, seat: number, text: string) { g.evId++; g.events = [...g.events.slice(-20), { seat, text, id: g.evId }]; }
 
 export function newHose(config: HoseConfig, rng: () => number = Math.random): HoseGame {
   return dealHose({
@@ -155,8 +152,8 @@ export function hoseSwap(g0: HoseGame, handCard: Card, midCard: Card): HoseGame 
   const g: HoseGame = { ...g0, events: g0.events.slice(), known: { ...g0.known } };
   g.hands = g.hands.map((h, s) => (s === me ? h.map((c) => (sameCard(c, handCard) ? midCard : c)) : h));
   g.middle = g.middle.map((c) => (sameCard(c, midCard) ? handCard : c));
-  delete g.known[key(handCard)];
-  g.known[key(midCard)] = me;
+  delete g.known[cardId(handCard)];
+  g.known[cardId(midCard)] = me;
   emit(g, me, 'tauscht 1');
   return afterMove(g);
 }
@@ -167,8 +164,8 @@ export function hoseSwapAll(g0: HoseGame): HoseGame {
   const g: HoseGame = { ...g0, events: g0.events.slice(), known: { ...g0.known } };
   const mine = g.hands[me];
   g.hands = g.hands.map((h, s) => (s === me ? g.middle.slice() : h));
-  for (const c of mine) delete g.known[key(c)];
-  for (const c of g.middle) g.known[key(c)] = me;
+  for (const c of mine) delete g.known[cardId(c)];
+  for (const c of g.middle) g.known[cardId(c)] = me;
   g.middle = mine;
   if (g.config.swap3Knock && g.knocker === null) {
     g.knocker = me;

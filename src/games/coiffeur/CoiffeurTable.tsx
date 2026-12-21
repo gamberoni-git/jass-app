@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useGameState } from '../../ui/session';
+import { useBubbles } from '../../ui/useBubbles';
 import type { Card, DeckStyle } from '../../core/cards';
 import type { Mode, Play } from '../schieber/rules';
 import { legalCards, teamOf } from '../schieber/rules';
@@ -20,25 +21,18 @@ import { columnLabel } from './labels';
 export function CoiffeurTable({ config, style, onExit }: { config: CoiffeurConfig; style: DeckStyle; onExit: () => void }) {
   const [g, setG] = useGameState<CoiffeurGame>(config, style, () => newCoiffeur(config));
   const [pause, setPause] = useState<CompletedTrick | null>(null);
-  const [bubbles, setBubbles] = useState<Record<number, string>>({});
+  const { bubbles, bubble, later, clearBubbles } = useBubbles();
   const [showLast, setShowLast] = useState(false);
   const [showBoard, setShowBoard] = useState(false);
   const [jokerCol, setJokerCol] = useState<ColumnId | null>(null);
-  const timers = useRef<number[]>([]);
   const level = (seat: number) => config.aiLevel[seat - 1];
-
-  const bubble = (seat: number, text: string, ms = 2200) => {
-    setBubbles((b) => ({ ...b, [seat]: text }));
-    timers.current.push(window.setTimeout(() => setBubbles((b) => { const n = { ...b }; if (n[seat] === text) delete n[seat]; return n; }), ms));
-  };
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   const doPlay = (game: CoiffeurGame, card: Card) => {
     const before = game.hs!.tricks.length;
     const ng = playCoiffeurCard(game, card);
     if (ng.hs!.tricks.length > before) {
       setPause(ng.lastTrick);
-      timers.current.push(window.setTimeout(() => setPause(null), 1300));
+      later(() => setPause(null), 1300);
     }
     setG(ng);
   };
@@ -179,7 +173,7 @@ export function CoiffeurTable({ config, style, onExit }: { config: CoiffeurConfi
           <div className="panel">
             <h3>{g.winner === 0 ? 'Gewonnen! 🏆' : g.winner === -1 ? 'Unentschieden' : 'Verloren'}</h3>
             <Board g={g} style={style} cols={cols} />
-            <button className="primary" onClick={() => { setG(newCoiffeur(config)); setBubbles({}); }}>Neue Partie</button>
+            <button className="primary" onClick={() => { setG(newCoiffeur(config)); clearBubbles(); }}>Neue Partie</button>
             <button className="secondary" onClick={onExit}>Zurück zum Menü</button>
           </div>
         </div>

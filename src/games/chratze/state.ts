@@ -8,6 +8,7 @@
  */
 import type { Card, Suit } from '../../core/cards';
 import { fullDeck, sameCard, shuffle } from '../../core/cards';
+import { emit, type SeatEvent } from '../../core/events';
 import type { AiLevel } from '../schieber/state';
 
 export interface ChConfig { players: 2 | 3 | 4 | 5 | 6 | 7; rounds: number; aiLevel: AiLevel[] }
@@ -24,7 +25,6 @@ export const ANTE = 3;
 export type Bid = 'chratze' | 'mitgo' | 'weg';
 export type ChPhase = 'bid' | 'exchange' | 'discard' | 'play' | 'roundEnd' | 'gameOver';
 export interface ChPlay { seat: number; card: Card }
-export interface ChEvent { seat: number; text: string; id: number }
 export interface ChResult { chratzer: number; bids: (Bid | null)[]; tricks: number[]; delta: number[]; potAfter: number; success: boolean[]; hands0?: Card[][] }
 
 export interface ChGame {
@@ -53,11 +53,10 @@ export interface ChGame {
   pot: number;
   results: ChResult[];
   finished: number[];
-  events: ChEvent[];
+  events: SeatEvent[];
   evId: number;
 }
 
-export const rankVal = (c: Card) => c.rank;
 export const activeSeats = (g: ChGame) => g.bids.map((b, s) => (b === 'chratze' || b === 'mitgo' ? s : -1)).filter((s) => s >= 0);
 const nextSeat = (g: ChGame, s: number) => (s + 1) % g.config.players;
 function nextActive(g: ChGame, s: number): number {
@@ -65,7 +64,6 @@ function nextActive(g: ChGame, s: number): number {
   for (let i = 1; i <= g.config.players; i++) { const t = (s + i) % g.config.players; if (act.includes(t)) return t; }
   return s;
 }
-function emit(g: ChGame, seat: number, text: string) { g.evId++; g.events = [...g.events.slice(-20), { seat, text, id: g.evId }]; }
 
 export function newCh(config: ChConfig, rng: () => number = Math.random): ChGame {
   const n = config.players;

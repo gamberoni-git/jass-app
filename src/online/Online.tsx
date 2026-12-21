@@ -2,9 +2,9 @@
 // Partie als Gastgeber oder Gast. Der Gastgeber-Browser rechnet die Partie (Regeln + Computer)
 // und schickt jedem Gast nur dessen bereinigten Spielstand. Gäste schicken nur ihre Züge.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { DeckStyle } from '../core/cards';
 import type { AiLevel, SchieberConfig, SchieberGame } from '../games/schieber/state';
-import { newGame, normalizeConfig, DEFAULT_CONFIG } from '../games/schieber/state';
+import { newGame, normalizeConfig } from '../games/schieber/state';
+import { loadSetup } from '../ui/setup';
 import { redactFor, useRemoteSchieber, useSchieberEngine, type Bubble, type SchieberAction } from '../games/schieber/engine';
 import { SchieberView } from '../games/schieber/SchieberTable';
 import { LEVEL_NAMES } from '../games/schieber/labels';
@@ -23,13 +23,7 @@ const BOT_NAMES = ['Heiri', 'Vreni', 'Ruedi'];
 /** Platz relativ zum Gastgeber (Platz 0). Spielreihenfolge gegen den Uhrzeigersinn. */
 const SEAT_POS = ['Gastgeber', 'Rechts', 'Partner', 'Links'];
 
-function loadSchieberSetup(): { style: DeckStyle; config: SchieberConfig } {
-  try {
-    const s = localStorage.getItem('jass.schieber.setup');
-    if (s) { const v = JSON.parse(s); return { style: v.style ?? 'de', config: normalizeConfig(v.config ?? {}) }; }
-  } catch { /* ignore */ }
-  return { style: 'de', config: DEFAULT_CONFIG };
-}
+const loadSchieberSetup = () => loadSetup('jass.schieber.setup', normalizeConfig);
 
 const errText = (e: unknown) => String((e as { code?: string; message?: string })?.code ?? (e as Error)?.message ?? e);
 
